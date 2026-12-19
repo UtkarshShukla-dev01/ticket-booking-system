@@ -1,6 +1,7 @@
 'use strict';
 
 const { Pool } = require('pg');
+const { resolveSslConfig } = require('./sslConfig');
 
 /**
  * Create the PostgreSQL connection pool from DATABASE_URL.
@@ -17,11 +18,9 @@ function createPool(connectionString = process.env.DATABASE_URL) {
 
   return new Pool({
     connectionString,
-    // Hosted Postgres providers usually require SSL; local Docker does not.
-    ssl:
-      process.env.PGSSLMODE === 'require'
-        ? { rejectUnauthorized: false }
-        : undefined,
+    // Hosted Postgres usually requires SSL (sslmode=require in the
+    // URL or PGSSLMODE=require); local Docker does not. See sslConfig.js.
+    ssl: resolveSslConfig(connectionString),
   });
 }
 

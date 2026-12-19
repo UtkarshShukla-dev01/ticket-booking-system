@@ -40,6 +40,7 @@
 - [x] Basic tests for booking logic (done with Phase 3)
 
 ## Phase 7 — Deployment
+- [x] Deployment config + CI (render.yaml, client/vercel.json, GitHub Actions, DEPLOYMENT.md)
 - [ ] Deploy frontend
 - [ ] Deploy backend and database
 - [ ] Add live demo link and screenshots to README

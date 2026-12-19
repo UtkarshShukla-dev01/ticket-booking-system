@@ -8,6 +8,7 @@ const { createAuthRouter } = require('./routes/auth');
 const { createBookingsRouter } = require('./routes/bookings');
 const { resolveJwtSecret, resolveJwtExpiresIn } = require('./utils/authTokens');
 const { resolveBookingHoldMinutes } = require('./utils/bookingRules');
+const { resolveCorsOrigins } = require('./utils/corsOrigin');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 /**
@@ -31,7 +32,7 @@ function createApp({
 
   const app = express();
 
-  app.use(cors({ origin: corsOrigin || process.env.CORS_ORIGIN || true }));
+  app.use(cors({ origin: resolveCorsOrigins(corsOrigin) }));
   app.use(express.json());
 
   // Liveness check: process is up. (Database readiness is exercised

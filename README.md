@@ -2,11 +2,12 @@
 
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
-> Status: work in progress. Phase 1 (backend foundation), Phase 2
-> (authentication) and Phase 3 (booking core API) are done and tested;
-> frontend and payments are still to come. Confirming a booking
-> currently simulates a successful payment. Features are checked off
-> only as they are implemented and tested.
+> Status: work in progress. Backend (catalogue, auth, booking core)
+> and the React frontend are done and tested; deployment config and
+> CI are ready but the app is not deployed yet, and confirming a
+> booking currently simulates a successful payment (test-mode
+> payments are next). Features are checked off only as they are
+> implemented and tested.
 
 ## Features
 
@@ -19,7 +20,7 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
 - [x] Responsive UI (dark cinema theme, mobile-first)
-- [ ] Deployed frontend and backend
+- [ ] Deployed frontend and backend (config ready — see DEPLOYMENT.md)
 
 ## Tech stack
 
@@ -85,6 +86,12 @@ curl http://localhost:4000/api/bookings -H 'authorization: Bearer <token>'
 Demo account from the seed data: `demo@example.com` / `Demo@1234`.
 
 Full endpoint docs and design notes: [server/README.md](server/README.md).
+
+## Deployment
+
+Deployment config is ready (Render Blueprint for API + PostgreSQL,
+Vercel for the frontend, GitHub Actions CI) but the live demo is not
+up yet. Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Roadmap
 

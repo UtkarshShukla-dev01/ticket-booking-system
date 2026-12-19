@@ -6,6 +6,7 @@
  * Usage:
  *   npm run db:init   # create tables (schema.sql)
  *   npm run db:seed   # insert demo data (seed.sql)
+ *   npm run db:setup  # schema + seed together (first deploy)
  *
  * This exists so local setup does not depend on having psql installed.
  */
@@ -23,18 +24,24 @@ const FILES = {
 
 async function main() {
   const which = process.argv[2];
-  const fileName = FILES[which];
-  if (!fileName) {
-    console.error('Usage: node src/db/runSql.js <schema|seed>');
+  // `setup` runs schema then seed — used for the first production
+  // deploy. Both files are idempotent, so re-running is safe and
+  // re-seeding refreshes the demo shows to tomorrow's date.
+  const fileNames =
+    which === 'setup' ? [FILES.schema, FILES.seed] : [FILES[which]];
+  if (fileNames.includes(undefined)) {
+    console.error('Usage: node src/db/runSql.js <schema|seed|setup>');
     process.exitCode = 1;
     return;
   }
 
-  const sql = fs.readFileSync(path.join(__dirname, fileName), 'utf8');
   const pool = createPool();
   try {
-    await pool.query(sql);
-    console.log(`Applied ${fileName} successfully.`);
+    for (const fileName of fileNames) {
+      const sql = fs.readFileSync(path.join(__dirname, fileName), 'utf8');
+      await pool.query(sql);
+      console.log(`Applied ${fileName} successfully.`);
+    }
   } finally {
     await pool.end();
   }
