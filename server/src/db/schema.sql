@@ -1,4 +1,4 @@
--- Ticket Booking System — PostgreSQL schema (Phase 1)
+-- Ticket Booking System — PostgreSQL schema (Phases 1-3)
 --
 -- Design notes:
 -- * Money is stored as integer minor units (paise/cents), never floats,
@@ -114,6 +114,11 @@ CREATE INDEX IF NOT EXISTS shows_movie_id_idx ON shows (movie_id);
 CREATE INDEX IF NOT EXISTS seats_screen_id_idx ON seats (screen_id);
 CREATE INDEX IF NOT EXISTS bookings_user_id_idx ON bookings (user_id);
 CREATE INDEX IF NOT EXISTS bookings_show_id_idx ON bookings (show_id);
+-- Supports the lazy hold-expiry sweep, which only ever looks at
+-- pending bookings past their expires_at.
+CREATE INDEX IF NOT EXISTS bookings_pending_expiry_idx
+    ON bookings (expires_at)
+    WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS payments_booking_id_idx ON payments (booking_id);
 
 -- Keep updated_at honest on every UPDATE.

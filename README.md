@@ -2,10 +2,11 @@
 
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
-> Status: work in progress. Phase 1 (backend foundation) and Phase 2
-> (authentication) are done and tested; frontend, booking creation and
-> payments are still to come. Features are checked off only as they
-> are implemented and tested.
+> Status: work in progress. Phase 1 (backend foundation), Phase 2
+> (authentication) and Phase 3 (booking core API) are done and tested;
+> frontend and payments are still to come. Confirming a booking
+> currently simulates a successful payment. Features are checked off
+> only as they are implemented and tested.
 
 ## Features
 
@@ -13,9 +14,9 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] Seat map API with available/booked status per show
 - [x] User registration and login (bcrypt-hashed passwords, JWT auth)
 - [ ] Interactive seat selection (frontend)
-- [ ] Booking flow with seat locking to prevent double-booking
+- [x] Booking flow API with seat holds, expiry and double-booking prevention
 - [ ] Test-mode payment integration
-- [ ] Booking history and cancellation
+- [x] Booking history and cancellation (API)
 - [ ] Admin panel for shows, screens and pricing
 - [ ] Responsive UI
 - [ ] Deployed frontend and backend
@@ -61,6 +62,14 @@ curl -X POST http://localhost:4000/api/auth/register \
   -H 'content-type: application/json' \
   -d '{"name":"Your Name","email":"you@example.com","password":"secret-password"}'
 curl http://localhost:4000/api/auth/me -H 'authorization: Bearer <token>'
+
+# Book seats (ids from the seat map), then confirm the hold:
+curl -X POST http://localhost:4000/api/bookings \
+  -H 'content-type: application/json' -H 'authorization: Bearer <token>' \
+  -d '{"showId":1,"seatIds":[41,42]}'
+curl -X POST http://localhost:4000/api/bookings/1/confirm \
+  -H 'authorization: Bearer <token>'
+curl http://localhost:4000/api/bookings -H 'authorization: Bearer <token>'
 ```
 
 Demo account from the seed data: `demo@example.com` / `Demo@1234`.

@@ -5,7 +5,9 @@ const cors = require('cors');
 
 const { createCatalogRouter } = require('./routes/catalog');
 const { createAuthRouter } = require('./routes/auth');
+const { createBookingsRouter } = require('./routes/bookings');
 const { resolveJwtSecret, resolveJwtExpiresIn } = require('./utils/authTokens');
+const { resolveBookingHoldMinutes } = require('./utils/bookingRules');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 /**
@@ -16,10 +18,12 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 function createApp({
   repository,
   userRepository,
+  bookingRepository,
   corsOrigin,
   jwtSecret,
   jwtExpiresIn,
   bcryptRounds,
+  bookingHoldMinutes,
 } = {}) {
   if (!repository) {
     throw new Error('createApp requires a repository');
@@ -42,15 +46,31 @@ function createApp({
   // (always in index.js; tests inject a stub). Resolving the secret
   // here means a weak/missing JWT_SECRET fails fast at startup in
   // production instead of on the first login attempt.
-  if (userRepository) {
-    app.use(
-      '/api/auth',
-      createAuthRouter(userRepository, {
-        jwtSecret: resolveJwtSecret(jwtSecret),
-        jwtExpiresIn: resolveJwtExpiresIn(jwtExpiresIn),
-        bcryptRounds,
-      })
-    );
+  if (userRepository || bookingRepository) {
+    const resolvedJwtSecret = resolveJwtSecret(jwtSecret);
+
+    if (userRepository) {
+      app.use(
+        '/api/auth',
+        createAuthRouter(userRepository, {
+          jwtSecret: resolvedJwtSecret,
+          jwtExpiresIn: resolveJwtExpiresIn(jwtExpiresIn),
+          bcryptRounds,
+        })
+      );
+    }
+
+    // Booking routes are all protected; they share the same JWT
+    // secret as auth so a login token works for both.
+    if (bookingRepository) {
+      app.use(
+        '/api/bookings',
+        createBookingsRouter(bookingRepository, {
+          jwtSecret: resolvedJwtSecret,
+          holdMinutes: resolveBookingHoldMinutes(bookingHoldMinutes),
+        })
+      );
+    }
   }
 
   app.use(notFound);

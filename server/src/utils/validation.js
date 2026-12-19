@@ -1,6 +1,7 @@
 'use strict';
 
 const { HttpError } = require('./httpError');
+const { MAX_SEATS_PER_BOOKING } = require('./bookingRules');
 
 /**
  * Parse a route/query value that must be a positive integer id.
@@ -75,10 +76,61 @@ function parseLoginInput(body) {
   return { email: normalizedEmail, password };
 }
 
+/**
+ * Parse an id from a JSON body. Accepts a positive integer number
+ * (what a JSON client normally sends) or a digit string.
+ * Returns the number, or throws a 400 HttpError.
+ */
+function parseBodyPositiveInteger(value, fieldName) {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    return parsePositiveInteger(value, fieldName);
+  }
+  throw new HttpError(400, `${fieldName} must be a positive integer`);
+}
+
+/**
+ * Validate a create-booking body: { showId, seatIds }.
+ * Rules: showId is a positive integer; seatIds is a non-empty array
+ * of at most MAX_SEATS_PER_BOOKING positive integers with no
+ * duplicates. Note there is deliberately no price/total field —
+ * pricing is computed on the server, never trusted from the client.
+ * Returns cleaned { showId, seatIds } or throws a 400 HttpError.
+ */
+function parseCreateBookingInput(body) {
+  const { showId, seatIds } = body || {};
+
+  const parsedShowId = parseBodyPositiveInteger(showId, 'showId');
+
+  if (!Array.isArray(seatIds) || seatIds.length === 0) {
+    throw new HttpError(400, 'seatIds must be a non-empty array');
+  }
+  if (seatIds.length > MAX_SEATS_PER_BOOKING) {
+    throw new HttpError(
+      400,
+      `A booking can include at most ${MAX_SEATS_PER_BOOKING} seats`
+    );
+  }
+
+  const parsedSeatIds = seatIds.map((seatId) =>
+    parseBodyPositiveInteger(seatId, 'seatIds')
+  );
+
+  if (new Set(parsedSeatIds).size !== parsedSeatIds.length) {
+    throw new HttpError(400, 'seatIds must not contain duplicates');
+  }
+
+  return { showId: parsedShowId, seatIds: parsedSeatIds };
+}
+
 module.exports = {
   parsePositiveInteger,
   parseLimit,
   normalizeEmail,
   parseRegisterInput,
   parseLoginInput,
+  parseBodyPositiveInteger,
+  parseCreateBookingInput,
 };

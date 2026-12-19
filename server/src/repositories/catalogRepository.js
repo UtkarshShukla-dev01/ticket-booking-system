@@ -11,6 +11,8 @@
  * prevents SQL injection.
  */
 
+const { expireStaleHolds } = require('./expireHolds');
+
 function mapMovieRow(row) {
   return {
     id: Number(row.id),
@@ -106,13 +108,16 @@ function createCatalogRepository(pool) {
     /**
      * Seat map for one show. A seat is 'booked' when an active
      * booking_seats row exists for this show — that covers both
-     * confirmed bookings and pending holds (Phase 3 adds hold expiry,
-     * which frees seats by flipping is_active via the DB triggers).
+     * confirmed bookings and pending holds. Expired holds are
+     * swept first (lazy expiry, see expireHolds.js) so their seats
+     * show as available again.
      * Returns null when the show does not exist.
      */
     async getShowSeats(showId) {
       const show = await this.getShowById(showId);
       if (!show) return null;
+
+      await expireStaleHolds(pool, { showId });
 
       const { rows } = await pool.query(
         `SELECT st.id,

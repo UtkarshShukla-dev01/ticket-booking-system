@@ -12,14 +12,14 @@
 - [x] Register / login with bcrypt-hashed passwords
 - [x] JWT-based auth middleware (+ role guard for future admin routes)
 - [x] Protected route example: `GET /api/auth/me`
-- [ ] Protected booking routes (arrive with Phase 3 booking creation)
+- [x] Protected booking routes (arrived with Phase 3 booking creation)
 
-## Phase 3 — Booking core
-- [ ] Seat selection API
-- [ ] Temporary seat locking with expiry
-- [ ] Prevent double-booking with database constraints/transactions
-- [ ] Booking confirmation and history
-- [ ] Cancellation flow
+## Phase 3 — Booking core ✅
+- [x] Seat selection API (create booking from show + seat ids)
+- [x] Temporary seat locking with expiry (pending hold, lazy expiry)
+- [x] Prevent double-booking with database constraints/transactions
+- [x] Booking confirmation and history (confirm simulates payment until Phase 5)
+- [x] Cancellation flow
 
 ## Phase 4 — Frontend
 - [ ] React app setup and routing
@@ -37,7 +37,7 @@
 - [ ] Admin login and dashboard
 - [ ] Add/edit shows, screens and pricing
 - [ ] Error handling, validation and loading states
-- [ ] Basic tests for booking logic
+- [x] Basic tests for booking logic (done with Phase 3)
 
 ## Phase 7 — Deployment
 - [ ] Deploy frontend
