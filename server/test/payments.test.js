@@ -41,7 +41,7 @@ const webhookSignature = (rawBody, secret = WEBHOOK_SECRET) =>
 
 /* ---------------- config + signature units ---------------- */
 
-test('razorpay config: unset = simulated, both set = configured, one set = error', () => {
+test('razorpay config: unset = mock gateway, both set = configured, one set = error', () => {
   assert.equal(resolveRazorpayConfig({}).configured, false);
   const both = resolveRazorpayConfig({
     RAZORPAY_KEY_ID: KEY_ID,
@@ -229,13 +229,13 @@ function createFakePaymentRepository() {
 
   return {
     payments,
-    addBooking({ userId = 1, totalAmountCents = 62500, status = 'pending' } = {}) {
+    addBooking({ userId = 1, totalAmountCents = 62500, status = 'pending', expired = false } = {}) {
       const booking = {
         id: nextBookingId++,
         userId,
         totalAmountCents,
         status,
-        expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + (expired ? -1000 : 10 * 60 * 1000)).toISOString(),
       };
       bookings.set(booking.id, booking);
       return booking;
@@ -255,7 +255,10 @@ function createFakePaymentRepository() {
       if (booking.status === 'cancelled') {
         throw new HttpError(409, 'This booking has been cancelled');
       }
-      if (booking.status === 'expired') {
+      if (
+        booking.status === 'expired' ||
+        (booking.status === 'pending' && new Date(booking.expiresAt) <= new Date())
+      ) {
         throw new HttpError(410, 'This booking hold has expired');
       }
       return {
@@ -301,31 +304,40 @@ function createFakePaymentRepository() {
       return payment.id;
     },
 
-    async completeSimulatedPayment(bookingId, userId) {
+    async attemptMockPayment({ bookingId, userId, orderId, method, cardLast4, outcome }) {
       const booking = bookings.get(bookingId);
       if (!booking || booking.userId !== userId) {
         throw new HttpError(404, `Booking ${bookingId} not found`);
       }
-      if (booking.status === 'confirmed') return detail(booking);
-      if (booking.status === 'expired') {
-        throw new HttpError(410, 'This booking hold has expired');
+      const payment = payments.find((p) => p.orderId === orderId);
+      if (!payment || payment.bookingId !== bookingId || payment.provider !== 'mock') {
+        throw new HttpError(400, 'Payment order does not match this booking');
       }
-      if (booking.status === 'cancelled') {
-        throw new HttpError(409, 'This booking has been cancelled');
+      if (payment.amountCents !== booking.totalAmountCents) {
+        throw new HttpError(400, 'Payment amount does not match the booking total');
       }
-      payments.push({
-        id: nextPaymentId++,
-        bookingId,
-        provider: 'simulated',
-        orderId: null,
-        paymentId: `sim_${bookingId}_test`,
-        amountCents: booking.totalAmountCents,
-        currency: 'INR',
-        status: 'paid',
-      });
+      if (payment.status === 'paid') return { outcome: 'paid', booking: detail(booking) };
+      if (payment.status === 'failed') {
+        throw new HttpError(409, 'This payment attempt already failed. Start a new payment to retry.');
+      }
+      if (booking.status === 'expired' || new Date(booking.expiresAt) <= new Date()) {
+        throw new HttpError(410, 'This booking hold has expired and its seats were released');
+      }
+      if (booking.status !== 'pending') {
+        throw new HttpError(409, `This booking is already ${booking.status}`);
+      }
+      payment.method = method;
+      payment.cardLast4 = cardLast4;
+      payment.paymentId = `mock_pay_test_${payment.id}`;
+      if (outcome.status === 'failed') {
+        payment.status = 'failed';
+        payment.failureReason = outcome.reason;
+        return { outcome: 'failed', reason: outcome.reason, message: outcome.message };
+      }
+      payment.status = 'paid';
       booking.status = 'confirmed';
       booking.expiresAt = null;
-      return detail(booking);
+      return { outcome: 'paid', booking: detail(booking) };
     },
 
     async completeVerifiedPayment({ bookingId, userId, orderId, paymentId }) {
@@ -440,7 +452,7 @@ async function request(baseUrl, method, path, { body, rawBody, headers = {} } = 
   return { status: res.status, body: await res.json() };
 }
 
-/* Simulated mode (no keys) */
+/* Mock gateway mode (no keys) */
 
 let simServer;
 let simBase;
@@ -459,39 +471,68 @@ after(async () => {
   await new Promise((resolve) => simServer.close(resolve));
 });
 
-test('simulated mode: order says simulated, confirm records simulated payment', async () => {
+const mockOrder = async (bookingId, headers = authA()) => {
+  const res = await request(
+    simBase,
+    'POST',
+    `/api/bookings/${bookingId}/payment/order`,
+    { headers }
+  );
+  assert.equal(res.status, 200);
+  return res.body.data;
+};
+const mockPay = (bookingId, body, headers = authA()) =>
+  request(simBase, 'POST', `/api/bookings/${bookingId}/payment/mock/pay`, {
+    headers,
+    body,
+  });
+const SUCCESS_CARD_BODY = {
+  method: 'card',
+  cardNumber: '4111 1111 1111 1111',
+  expiry: '12/28',
+  cvv: '123',
+};
+
+test('mock mode: order is mock, direct confirm is blocked, success card confirms', async () => {
   const booking = simRepo.addBooking();
-  const order = await request(
-    simBase,
-    'POST',
-    `/api/bookings/${booking.id}/payment/order`,
-    { headers: authA() }
-  );
-  assert.equal(order.status, 200);
-  assert.equal(order.body.data.provider, 'simulated');
-  assert.equal(order.body.data.amount, 62500);
-  assert.equal(order.body.data.keyId, undefined);
+  const order = await mockOrder(booking.id);
+  assert.equal(order.provider, 'mock');
+  assert.match(order.orderId, /^mock_order_/);
+  assert.equal(order.amount, 62500);
+  assert.equal(order.currency, 'INR');
+  assert.ok(order.expiresAt);
+  assert.equal(order.keyId, undefined);
 
-  const confirmed = await request(
-    simBase,
-    'POST',
-    `/api/bookings/${booking.id}/confirm`,
-    { headers: authA() }
-  );
-  assert.equal(confirmed.status, 200);
-  assert.equal(confirmed.body.data.status, 'confirmed');
-  const payment = simRepo.payments.find((p) => p.bookingId === booking.id);
-  assert.equal(payment.provider, 'simulated');
+  // Repeat order reuses the open mock order.
+  assert.equal((await mockOrder(booking.id)).orderId, order.orderId);
+
+  // Free confirm no longer bypasses payment in mock mode.
+  const free = await request(simBase, 'POST', `/api/bookings/${booking.id}/confirm`, {
+    headers: authA(),
+  });
+  assert.equal(free.status, 402);
+  assert.equal(free.body.error.code, 'payment_required');
+  assert.equal(simRepo.getBooking(booking.id).status, 'pending');
+
+  const paid = await mockPay(booking.id, { orderId: order.orderId, ...SUCCESS_CARD_BODY });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.data.status, 'confirmed');
+
+  const payment = simRepo.payments.find((p) => p.orderId === order.orderId);
+  assert.equal(payment.provider, 'mock');
   assert.equal(payment.status, 'paid');
+  assert.equal(payment.method, 'card');
+  assert.equal(payment.cardLast4, '1111');
+  // Full card number / CVV are never persisted.
+  assert.equal(JSON.stringify(payment).includes('4111111111111111'), false);
+  assert.equal('cvv' in payment, false);
 
-  // Idempotent re-confirm, and verify endpoint refuses in sim mode.
-  const again = await request(
-    simBase,
-    'POST',
-    `/api/bookings/${booking.id}/confirm`,
-    { headers: authA() }
-  );
+  // Idempotent re-pay of the same order.
+  const again = await mockPay(booking.id, { orderId: order.orderId, ...SUCCESS_CARD_BODY });
   assert.equal(again.status, 200);
+  assert.equal(again.body.data.status, 'confirmed');
+
+  // Razorpay verify refuses in mock mode.
   const verify = await request(
     simBase,
     'POST',
@@ -506,6 +547,124 @@ test('simulated mode: order says simulated, confirm records simulated payment', 
     }
   );
   assert.equal(verify.status, 409);
+});
+
+test('mock mode: decline + insufficient funds stay pending, retry succeeds', async () => {
+  const booking = simRepo.addBooking();
+  const order1 = await mockOrder(booking.id);
+  const declined = await mockPay(booking.id, {
+    orderId: order1.orderId,
+    method: 'card',
+    cardNumber: '4000 0000 0000 0002',
+    expiry: '12/28',
+    cvv: '123',
+  });
+  assert.equal(declined.status, 402);
+  assert.equal(declined.body.error.code, 'card_declined');
+  assert.equal(simRepo.getBooking(booking.id).status, 'pending');
+  const failedRow = simRepo.payments.find((p) => p.orderId === order1.orderId);
+  assert.equal(failedRow.status, 'failed');
+  assert.equal(failedRow.failureReason, 'card_declined');
+  assert.equal(failedRow.cardLast4, '0002');
+
+  // A failed order cannot be reused.
+  const reuse = await mockPay(booking.id, { orderId: order1.orderId, ...SUCCESS_CARD_BODY });
+  assert.equal(reuse.status, 409);
+
+  // Retry gets a fresh order; insufficient-funds card fails too.
+  const order2 = await mockOrder(booking.id);
+  assert.notEqual(order2.orderId, order1.orderId);
+  const insufficient = await mockPay(booking.id, {
+    orderId: order2.orderId,
+    method: 'card',
+    cardNumber: '4000000000009995',
+    expiry: '12/28',
+    cvv: '123',
+  });
+  assert.equal(insufficient.status, 402);
+  assert.equal(insufficient.body.error.code, 'insufficient_funds');
+  assert.equal(simRepo.getBooking(booking.id).status, 'pending');
+
+  // Unknown Luhn-valid card is refused with guidance, not charged.
+  const order3 = await mockOrder(booking.id);
+  const unknown = await mockPay(booking.id, {
+    orderId: order3.orderId,
+    method: 'card',
+    cardNumber: '4242 4242 4242 4242',
+    expiry: '12/28',
+    cvv: '123',
+  });
+  assert.equal(unknown.status, 402);
+  assert.equal(unknown.body.error.code, 'unsupported_test_card');
+
+  const order4 = await mockOrder(booking.id);
+  const paid = await mockPay(booking.id, { orderId: order4.orderId, ...SUCCESS_CARD_BODY });
+  assert.equal(paid.status, 200);
+  assert.equal(simRepo.getBooking(booking.id).status, 'confirmed');
+});
+
+test('mock mode: UPI success/failure outcomes', async () => {
+  const booking = simRepo.addBooking();
+  const order1 = await mockOrder(booking.id);
+  const failed = await mockPay(booking.id, {
+    orderId: order1.orderId,
+    method: 'upi',
+    upiId: 'failure@mockpay',
+  });
+  assert.equal(failed.status, 402);
+  assert.equal(failed.body.error.code, 'upi_failed');
+  assert.equal(simRepo.getBooking(booking.id).status, 'pending');
+
+  const order2 = await mockOrder(booking.id);
+  const paid = await mockPay(booking.id, {
+    orderId: order2.orderId,
+    method: 'upi',
+    upiId: 'success@mockpay',
+  });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.data.status, 'confirmed');
+  const payment = simRepo.payments.find((p) => p.orderId === order2.orderId);
+  assert.equal(payment.method, 'upi');
+  assert.equal(payment.cardLast4, null);
+});
+
+test('mock mode: instrument validation (Luhn, expiry, CVV, UPI, method)', async () => {
+  const booking = simRepo.addBooking();
+  const order = await mockOrder(booking.id);
+  const cases = [
+    { method: 'card', cardNumber: '4111 1111 1111 1112', expiry: '12/28', cvv: '123' }, // Luhn fail
+    { method: 'card', cardNumber: '4111111111111111', expiry: '01/20', cvv: '123' }, // expired
+    { method: 'card', cardNumber: '4111111111111111', expiry: '13/28', cvv: '123' }, // bad month
+    { method: 'card', cardNumber: '4111111111111111', expiry: '12/28', cvv: '12' }, // bad CVV
+    { method: 'upi', upiId: 'not-a-upi-id' },
+    { method: 'netbanking' },
+  ];
+  for (const body of cases) {
+    const res = await mockPay(booking.id, { orderId: order.orderId, ...body });
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(res.body.error.code, 'validation_error');
+  }
+  // Validation failures do not consume the order.
+  const paid = await mockPay(booking.id, { orderId: order.orderId, ...SUCCESS_CARD_BODY });
+  assert.equal(paid.status, 200);
+});
+
+test('mock mode: expired hold is 410 for order and pay', async () => {
+  const booking = simRepo.addBooking({ expired: true });
+  const order = await request(
+    simBase,
+    'POST',
+    `/api/bookings/${booking.id}/payment/order`,
+    { headers: authA() }
+  );
+  assert.equal(order.status, 410);
+
+  const live = simRepo.addBooking();
+  const liveOrder = await mockOrder(live.id);
+  simRepo.getBooking(live.id).expiresAt = new Date(Date.now() - 1000).toISOString();
+  const paid = await mockPay(live.id, { orderId: liveOrder.orderId, ...SUCCESS_CARD_BODY });
+  assert.equal(paid.status, 410);
+  assert.equal(simRepo.getBooking(live.id).status, 'pending');
 });
 
 test('payment endpoints require auth and hide other users bookings', async () => {
@@ -523,6 +682,13 @@ test('payment endpoints require auth and hide other users bookings', async () =>
     ).status,
     404
   );
+  const order = await mockOrder(booking.id);
+  assert.equal(
+    (await mockPay(booking.id, { orderId: order.orderId, ...SUCCESS_CARD_BODY }, authB()))
+      .status,
+    404
+  );
+  assert.equal(simRepo.getBooking(booking.id).status, 'pending');
 });
 
 /* Razorpay mode (mocked provider) */

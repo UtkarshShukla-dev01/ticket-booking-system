@@ -18,7 +18,8 @@ const { asyncHandler } = require('../middleware/errorHandler');
  *   GET  /api/bookings/:id                   one of my bookings
  *   POST /api/bookings/:id/payment/order     start payment (Phase 5)
  *   POST /api/bookings/:id/payment/verify    verify Razorpay payment
- *   POST /api/bookings/:id/confirm           simulated confirm only
+ *   POST /api/bookings/:id/payment/mock/pay  mock gateway attempt
+ *   POST /api/bookings/:id/confirm           always 402 (pay first)
  *   POST /api/bookings/:id/cancel            cancel and free the seats
  *
  * The user id always comes from the verified JWT (req.user), never
@@ -27,10 +28,10 @@ const { asyncHandler } = require('../middleware/errorHandler');
  * show/seat data; the client sends only showId + seatIds.
  *
  * Payments (Phase 5): when Razorpay keys are configured, a booking
- * confirms only via a signature-verified payment (or the webhook);
- * /confirm then refuses with 402. With no keys configured, the
- * provider is 'simulated' and /confirm records a simulated payment
- * — the public demo keeps working with no payment setup.
+ * confirms only via a signature-verified payment (or the webhook).
+ * With no keys configured, the provider is the built-in mock
+ * gateway (deterministic test card/UPI outcomes). Either way
+ * /confirm refuses with 402 — payment is always required.
  */
 function createBookingsRouter(
   bookingRepository,
@@ -114,13 +115,28 @@ function createBookingsRouter(
   );
 
   router.post(
+    '/:id/payment/mock/pay',
+    asyncHandler(async (req, res) => {
+      const bookingId = parsePositiveInteger(req.params.id, 'id');
+      if (!paymentService) {
+        throw new HttpError(501, 'Payments are not available');
+      }
+      const booking = await paymentService.payMock(
+        bookingId,
+        req.user.id,
+        req.body || {}
+      );
+      res.json({ data: booking });
+    })
+  );
+
+  router.post(
     '/:id/confirm',
     asyncHandler(async (req, res) => {
       const bookingId = parsePositiveInteger(req.params.id, 'id');
-      // With a payment service wired in, /confirm is the simulated
-      // provider's path and refuses (402) when Razorpay is
-      // configured. Without one (older tests), keep the legacy
-      // repository confirm.
+      // With a payment service wired in, /confirm always refuses
+      // (402): mock or Razorpay, payment is required. Without one
+      // (older tests), keep the legacy repository confirm.
       const booking = paymentService
         ? await paymentService.confirmSimulated(bookingId, req.user.id)
         : await bookingRepository.confirmBooking(bookingId, req.user.id);

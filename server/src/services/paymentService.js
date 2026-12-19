@@ -9,20 +9,23 @@
  *   verifies Razorpay's HMAC signature before confirming. A
  *   webhook settles the same payment independently, so a closed
  *   browser tab after paying still confirms the booking.
- * - Simulated (no keys configured): confirmation records a
- *   payment row with provider='simulated' and confirms, exactly
- *   like the pre-Phase-5 behaviour but now honestly labelled in
- *   the database, the API response and the UI. This keeps the
- *   public demo working with zero payment setup.
+ * - Mock gateway (no keys configured): a built-in demo gateway
+ *   page with deterministic test card/UPI outcomes (see
+ *   payments/mockGateway.js). Orders, failed attempts and retries
+ *   work exactly like a real gateway's test mode, with zero
+ *   external accounts — this is how the public demo runs.
  *
- * Security rule that ties it together: when Razorpay IS
- * configured, the old free /confirm path refuses (402) — a
- * booking can then only be confirmed by a verified payment.
+ * Security rule that ties it together: the old free /confirm path
+ * always refuses (402) — a booking can only be confirmed by a
+ * successful payment, mock or Razorpay.
  * Amounts always come from the booking row on the server; the
  * client never sends a price anywhere in this flow.
  */
 
+const crypto = require('node:crypto');
+
 const { HttpError } = require('../utils/httpError');
+const { evaluateMockPayment } = require('../payments/mockGateway');
 const {
   verifyCheckoutSignature,
   verifyWebhookSignature,
@@ -47,7 +50,7 @@ function createPaymentService({
     throw new Error('createPaymentService requires a paymentRepository');
   }
   const config = razorpayConfig || { configured: false };
-  const provider = config.configured ? 'razorpay' : 'simulated';
+  const provider = config.configured ? 'razorpay' : 'mock';
   const client =
     razorpayClient ||
     (config.configured
@@ -65,7 +68,7 @@ function createPaymentService({
      * Start payment for a pending hold.
      * Razorpay: create (or reuse) an order and return everything
      * Checkout needs, including the public key id.
-     * Simulated: tell the client to use the simulated confirm.
+     * Mock: create (or reuse) a mock order for the gateway page.
      */
     async createPaymentOrder(bookingId, userId) {
       const booking = await paymentRepository.getPayableBooking(
@@ -74,11 +77,36 @@ function createPaymentService({
       );
 
       if (!config.configured) {
-        return {
-          provider: 'simulated',
+        const reusableMock = await paymentRepository.findReusableOrder(
+          booking.id,
+          'mock',
+          booking.totalAmountCents
+        );
+        if (reusableMock) {
+          return {
+            provider: 'mock',
+            bookingId: booking.id,
+            orderId: reusableMock.orderId,
+            amount: reusableMock.amountCents,
+            currency: reusableMock.currency,
+            expiresAt: booking.expiresAt,
+          };
+        }
+        const orderId = `mock_order_${crypto.randomUUID()}`;
+        await paymentRepository.recordOrder({
           bookingId: booking.id,
+          provider: 'mock',
+          orderId,
+          amountCents: booking.totalAmountCents,
+          currency: CURRENCY,
+        });
+        return {
+          provider: 'mock',
+          bookingId: booking.id,
+          orderId,
           amount: booking.totalAmountCents,
           currency: CURRENCY,
+          expiresAt: booking.expiresAt,
         };
       }
 
@@ -162,17 +190,47 @@ function createPaymentService({
     },
 
     /**
-     * The /confirm endpoint's behaviour: simulated confirmation,
-     * available ONLY when no real payment provider is configured.
+     * Mock gateway payment attempt. Instrument validation and the
+     * deterministic outcome are decided in payments/mockGateway.js;
+     * the repository records the attempt (method + card last4 only)
+     * and confirms atomically on success. A declined attempt is a
+     * 402 with a machine-readable code; the booking stays pending
+     * and the client creates a fresh order to retry.
      */
-    async confirmSimulated(bookingId, userId) {
+    async payMock(bookingId, userId, body = {}) {
       if (config.configured) {
         throw new HttpError(
-          402,
-          'Payment is required to confirm this booking'
+          409,
+          'Mock payments are disabled when Razorpay is configured'
         );
       }
-      return paymentRepository.completeSimulatedPayment(bookingId, userId);
+      const orderId = requireString(body.orderId, 'orderId');
+      const { method, cardLast4, outcome } = evaluateMockPayment(body);
+      const result = await paymentRepository.attemptMockPayment({
+        bookingId,
+        userId,
+        orderId,
+        method,
+        cardLast4,
+        outcome,
+      });
+      if (result.outcome === 'failed') {
+        throw new HttpError(402, result.message, result.reason);
+      }
+      return result.booking;
+    },
+
+    /**
+     * The /confirm endpoint's behaviour: always refuse. Bookings
+     * confirm only through a successful payment (mock gateway or
+     * signature-verified Razorpay) — never for free.
+     */
+    async confirmSimulated() {
+      throw new HttpError(
+        402,
+        'Payment is required to confirm this booking',
+        'payment_required'
+      );
     },
 
     /**

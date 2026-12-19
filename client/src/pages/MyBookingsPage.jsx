@@ -68,7 +68,7 @@ export default function MyBookingsPage() {
             <BookingCard key={booking.id} booking={booking}>
               {holdActive && (
                 // Payment happens on the checkout page (Razorpay or
-                // simulated, decided by the server) — confirming
+                // mock gateway, decided by the server) — confirming
                 // directly from here would bypass payment.
                 <Link
                   className="btn btn-primary"

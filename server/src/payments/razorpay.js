@@ -25,7 +25,7 @@ const DEFAULT_BASE_URL = 'https://api.razorpay.com/v1';
  * Read Razorpay config from env. Payments are "configured" only when
  * BOTH key id and key secret are present. Exactly one of them set is
  * almost certainly a setup mistake, so fail fast at startup instead
- * of silently falling back to simulated (free) confirmation while
+ * of silently falling back to the mock gateway while
  * the operator believes real payments are on.
  */
 function resolveRazorpayConfig(env = process.env) {
@@ -36,7 +36,7 @@ function resolveRazorpayConfig(env = process.env) {
   if (Boolean(keyId) !== Boolean(keySecret)) {
     throw new Error(
       'RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set together ' +
-        '(or both left unset for simulated payments)'
+        '(or both left unset for the mock gateway)'
     );
   }
 

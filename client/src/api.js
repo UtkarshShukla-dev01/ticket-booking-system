@@ -28,10 +28,11 @@ export const TOKEN_KEY = 'cinebook_token';
 export const USER_KEY = 'cinebook_user';
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, code) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -66,7 +67,7 @@ async function request(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     const message =
       payload?.error?.message || `Request failed (${response.status})`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, payload?.error?.code);
   }
 
   return payload.data;
@@ -99,10 +100,15 @@ export const api = {
     request(`/api/bookings/${bookingId}/confirm`, { method: 'POST' }),
 
   // Payments (Phase 5). The server decides the provider: Razorpay
-  // when its keys are configured, otherwise 'simulated'. The
-  // amount always comes from the booking on the server.
+  // when its keys are configured, otherwise the mock gateway.
+  // The amount always comes from the booking on the server.
   createPaymentOrder: (bookingId) =>
     request(`/api/bookings/${bookingId}/payment/order`, { method: 'POST' }),
+  payMock: (bookingId, payment) =>
+    request(`/api/bookings/${bookingId}/payment/mock/pay`, {
+      method: 'POST',
+      body: payment,
+    }),
   verifyPayment: (bookingId, razorpayResponse) =>
     request(`/api/bookings/${bookingId}/payment/verify`, {
       method: 'POST',

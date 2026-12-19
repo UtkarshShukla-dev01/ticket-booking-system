@@ -4,8 +4,8 @@ Node.js + Express + PostgreSQL backend for the ticket booking system.
 Phase 1 is the read-only catalogue (movies, upcoming shows, seat maps);
 Phase 2 adds authentication (register / login / current user);
 Phase 3 adds the booking core (seat holds with expiry, confirm,
-cancel, booking history); Phase 5 adds payments (Razorpay test mode
-with a simulated fallback). See [../docs/ROADMAP.md](../docs/ROADMAP.md).
+cancel, booking history); Phase 5 adds payments (built-in mock gateway,
+Razorpay test-mode integration ready). See [../docs/ROADMAP.md](../docs/ROADMAP.md).
 
 ## Local setup
 
@@ -212,8 +212,10 @@ server config:
   and returns `{ provider: 'razorpay', orderId, amount, currency,
   keyId, bookingId }`. `keyId` is the public key the browser needs
   for Checkout.js; the secret never leaves the server.
-- **No keys**: returns `{ provider: 'simulated', amount, currency,
-  bookingId }` — the client then uses `/confirm` below.
+- **No keys**: creates (or reuses) a mock-gateway order and returns
+  `{ provider: 'mock', orderId, amount, currency, bookingId,
+  expiresAt }` — the client routes to the mock gateway page and
+  pays via `/payment/mock/pay` below.
 
 Expired hold -> `410`, cancelled/confirmed -> `409`, another
 user's booking -> `404`, Razorpay API failure -> `502` (booking
@@ -239,15 +241,28 @@ settle payment + booking idempotently with `/verify` — this covers
 "paid but closed the tab". `payment.failed` marks the order
 failed. Mounted with raw-body parsing for this route only.
 
+#### `POST /api/bookings/:id/payment/mock/pay`
+
+Mock gateway attempt (only when Razorpay is not configured).
+Body: `{ orderId, method: 'card', cardNumber, expiry, cvv }` or
+`{ orderId, method: 'upi', upiId }`. Server validates (Luhn,
+expiry, CVV shape, UPI format) and applies deterministic test
+outcomes: card `4111 1111 1111 1111` / UPI `success@mockpay`
+succeed; `4000 0000 0000 0002` -> `402 card_declined`,
+`4000 0000 0000 9995` -> `402 insufficient_funds`,
+`failure@mockpay` -> `402 upi_failed`; any other instrument is
+refused. Success marks the payment `paid` and confirms the
+booking atomically; failure records the attempt (method + card
+last4 only — full card numbers/CVVs are never stored) and leaves
+the booking pending for retry with a fresh order. Re-paying a
+paid order is idempotent; reusing a failed order -> `409`;
+expired hold -> `410`.
+
 #### `POST /api/bookings/:id/confirm`
 
-Simulated-payment confirmation, available **only when no Razorpay
-keys are configured**: records a `provider='simulated'` payment
-and confirms the booking atomically. When Razorpay is configured
-this returns `402 Payment is required` — a booking can then only
-confirm via verified payment. Confirming an already-confirmed
-booking is idempotent (`200`, unchanged). Expired hold -> `410`
-(seats released), cancelled booking -> `409`.
+Always `402 Payment is required` — bookings confirm only via a
+successful payment (mock gateway or verified Razorpay), never
+for free.
 
 #### `POST /api/bookings/:id/cancel`
 

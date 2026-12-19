@@ -5,10 +5,12 @@ A full-stack ticket booking application being built with React, Node.js, Express
 > Status: work in progress, deployed live. Backend (catalogue, auth,
 > booking core, payments) and the React frontend are done, tested
 > and deployed: frontend on Vercel, backend + database on Render.
-> Razorpay test-mode integration is complete (server-created orders,
-> signature verification, webhook); the live demo runs clearly
-> labelled simulated payments until Razorpay test keys are
-> configured in the Render dashboard (see DEPLOYMENT.md). Features
+> Payments: a built-in mock payment gateway (card/UPI test flows,
+> clearly labelled demo-only) powers the live demo with zero
+> external accounts, and a Razorpay test-mode integration
+> (server-created orders, signature verification, webhook) is
+> ready to switch on with test keys in the Render dashboard
+> (see DEPLOYMENT.md). Features
 > are checked off only as they are implemented and tested.
 >
 > **Live demo:** https://cinebook-eight-iota.vercel.app
@@ -22,8 +24,10 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] User registration and login (bcrypt-hashed passwords, JWT auth)
 - [x] Interactive seat selection (React seat map UI)
 - [x] Booking flow API with seat holds, expiry and double-booking prevention
-- [x] Razorpay test-mode payments (orders, signature verification,
-      webhook; simulated provider when no keys configured)
+- [x] Mock payment gateway with card/UPI test flows (demo-only,
+      deterministic success/decline outcomes, retry on failure)
+- [x] Razorpay test-mode integration ready (orders, signature
+      verification, webhook) — activates when test keys are set
 - [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
 - [x] Responsive UI (dark cinema theme, mobile-first)

@@ -453,3 +453,38 @@ input:focus-visible {
   border-radius: var(--radius);
   padding: 0.75rem 1rem;
 }
+
+/* ---------- Mock payment gateway ---------- */
+.gateway-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.gateway-amount {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.05rem;
+}
+
+.gateway-tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.gateway-tabs .btn {
+  flex: 1;
+}
+
+.gateway-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.gateway-hints {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+}

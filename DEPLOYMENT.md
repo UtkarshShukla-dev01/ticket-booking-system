@@ -128,9 +128,24 @@ build time).
 
 ## 6. Enable Razorpay test-mode payments (optional)
 
-The live demo runs **simulated payments** until Razorpay keys are
-configured — checkout says so, and payment rows are recorded with
-`provider='simulated'`. To switch on Razorpay test mode:
+The live demo runs the built-in **mock payment gateway** until
+Razorpay keys are configured — checkout routes to a clearly
+labelled demo gateway page, and payment rows are recorded with
+`provider='mock'` (method + card last4 only, never full card
+numbers). Test credentials:
+
+| Instrument | Value | Outcome |
+|---|---|---|
+| Card | `4111 1111 1111 1111` | success |
+| Card | `4000 0000 0000 0002` | declined (`card_declined`) |
+| Card | `4000 0000 0000 9995` | declined (`insufficient_funds`) |
+| UPI | `success@mockpay` | success |
+| UPI | `failure@mockpay` | failed (`upi_failed`) |
+
+Any other card/UPI id is refused — only documented test
+credentials succeed. Any future expiry and 3-digit CVV work.
+
+To switch on Razorpay test mode instead:
 
 1. Create a [Razorpay](https://razorpay.com) account (test mode
    needs no KYC/activation).
@@ -157,10 +172,11 @@ configured — checkout says so, and payment rows are recorded with
    or UPI `success@razorpay`. Booking should confirm; the
    `payments` row shows `provider='razorpay'`, `status='paid'`.
 
-Once Razorpay is configured, the old free confirm path is blocked
+The free confirm path is always blocked
 (`402 Payment is required`) — bookings confirm only via a
-signature-verified payment or the webhook. To go back to simulated
-mode, delete both key env vars in Render and redeploy.
+successful mock-gateway payment, or (once configured) a
+signature-verified Razorpay payment or webhook. To go back to the
+mock gateway, delete both key env vars in Render and redeploy.
 
 Note on `render.yaml`: the three `RAZORPAY_*` vars are declared
 with `sync: false`. Render prompts for those only at initial

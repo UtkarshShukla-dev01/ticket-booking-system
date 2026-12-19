@@ -4,6 +4,7 @@ import Header from './components/Header.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import MockGatewayPage from './pages/MockGatewayPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
 import SeatSelectionPage from './pages/SeatSelectionPage.jsx';
 import ShowsPage from './pages/ShowsPage.jsx';
@@ -44,6 +45,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout/:bookingId/pay"
+          element={
+            <ProtectedRoute>
+              <MockGatewayPage />
             </ProtectedRoute>
           }
         />

@@ -33,9 +33,12 @@
       (amount from booking total), Checkout.js modal, server-side
       HMAC signature verification, webhook (payment.captured /
       order.paid / payment.failed) with raw-body verification
-- [x] Simulated provider when no keys are configured (labelled in
-      DB/API/UI) so the live demo works without payment setup;
-      free /confirm is blocked (402) once Razorpay is configured
+- [x] Mock payment gateway when no keys are configured: gateway
+      page with Card/UPI tabs, deterministic test outcomes
+      (4111… success, 4000…0002 declined, 4000…9995 insufficient
+      funds, success/failure@mockpay), failed attempts recorded
+      with reason + card last4 only, retry with a fresh order;
+      free /confirm always blocked (402)
 - [x] Payment success/failure/dismiss handling (booking stays
       pending, hold countdown continues, retry allowed)
 - [x] Booking confirmed atomically with payment in one transaction

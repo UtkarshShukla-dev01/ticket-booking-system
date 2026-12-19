@@ -173,47 +173,89 @@ function createPaymentRepository(pool) {
     },
 
     /**
-     * Simulated provider: record a clearly-labelled simulated
-     * payment and confirm the booking, atomically. Only reachable
-     * when no Razorpay keys are configured (enforced in the
-     * payment service). Idempotent for already-confirmed bookings.
+     * Mock gateway attempt: settle one mock order with the outcome
+     * decided by the gateway rules (payments/mockGateway.js).
+     * Success marks the payment paid and confirms the booking in
+     * the same transaction; failure marks only this payment row
+     * failed (with reason + method + card last4 — never the full
+     * card number) and leaves the booking pending so the user can
+     * retry with a fresh order while the hold lasts.
+     * Re-paying an already-paid order is idempotent; re-using a
+     * failed order is a 409 (create a new order to retry).
+     * Returns { outcome: 'paid', booking } or
+     * { outcome: 'failed', reason, message } — failure is returned,
+     * not thrown, so the failed-attempt record commits.
      */
-    async completeSimulatedPayment(bookingId, userId) {
+    async attemptMockPayment({ bookingId, userId, orderId, method, cardLast4, outcome }) {
       await expireStaleHolds(pool, { userId });
-      const result = await withTransaction(pool, async (client) => {
-        const { rows } = await client.query(
+      return withTransaction(pool, async (client) => {
+        const bookingResult = await client.query(
           `${BOOKING_STATE_SELECT}
             WHERE b.id = $1 AND b.user_id = $2
             FOR UPDATE OF b`,
           [bookingId, userId]
         );
-        const booking = rows[0] || null;
+        const booking = bookingResult.rows[0] || null;
         if (!booking) {
           throw new HttpError(404, `Booking ${bookingId} not found`);
         }
-        if (booking.status === 'confirmed') {
-          return fetchOwnedBooking(client, bookingId, userId);
+
+        const paymentResult = await client.query(
+          `SELECT id, booking_id, provider, provider_order_id,
+                  provider_payment_id, amount_cents, currency, status
+             FROM payments
+            WHERE provider_order_id = $1
+            FOR UPDATE`,
+          [orderId]
+        );
+        const payment = paymentResult.rows[0] || null;
+        if (
+          !payment ||
+          Number(payment.booking_id) !== Number(bookingId) ||
+          payment.provider !== 'mock'
+        ) {
+          throw new HttpError(400, 'Payment order does not match this booking');
         }
-        if (booking.status === 'expired' || booking.hold_expired) {
-          await client.query(
-            `UPDATE bookings SET status = 'expired'
-              WHERE id = $1 AND status = 'pending'`,
-            [bookingId]
+        if (
+          payment.amount_cents !== booking.total_amount_cents ||
+          payment.currency !== 'INR'
+        ) {
+          throw new HttpError(400, 'Payment amount does not match the booking total');
+        }
+        if (payment.status === 'paid') {
+          return {
+            outcome: 'paid',
+            booking: await fetchOwnedBooking(client, bookingId, userId),
+          };
+        }
+        if (payment.status === 'failed') {
+          throw new HttpError(
+            409,
+            'This payment attempt already failed. Start a new payment to retry.'
           );
-          return { holdExpired: true };
         }
+        // Live-hold checks (410 expired / 409 cancelled, confirmed,
+        // show started) before recording the attempt.
         assertPayable(booking, bookingId);
 
+        const paymentId = `mock_pay_${crypto.randomUUID()}`;
+        if (outcome.status === 'failed') {
+          await client.query(
+            `UPDATE payments
+                SET status = 'failed', provider_payment_id = $2,
+                    method = $3, card_last4 = $4, failure_reason = $5
+              WHERE id = $1`,
+            [payment.id, paymentId, method, cardLast4, outcome.reason]
+          );
+          return { outcome: 'failed', reason: outcome.reason, message: outcome.message };
+        }
+
         await client.query(
-          `INSERT INTO payments
-             (booking_id, provider, provider_payment_id, amount_cents,
-              currency, status)
-           VALUES ($1, 'simulated', $2, $3, 'INR', 'paid')`,
-          [
-            bookingId,
-            `sim_${bookingId}_${crypto.randomUUID()}`,
-            booking.total_amount_cents,
-          ]
+          `UPDATE payments
+              SET status = 'paid', provider_payment_id = $2,
+                  method = $3, card_last4 = $4, failure_reason = NULL
+            WHERE id = $1`,
+          [payment.id, paymentId, method, cardLast4]
         );
         await client.query(
           `UPDATE bookings
@@ -221,15 +263,11 @@ function createPaymentRepository(pool) {
             WHERE id = $1`,
           [bookingId]
         );
-        return fetchOwnedBooking(client, bookingId, userId);
+        return {
+          outcome: 'paid',
+          booking: await fetchOwnedBooking(client, bookingId, userId),
+        };
       });
-      if (result && result.holdExpired) {
-        throw new HttpError(
-          410,
-          'This booking hold has expired and its seats were released'
-        );
-      }
-      return result;
     },
 
     /**

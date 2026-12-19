@@ -22,7 +22,7 @@ const userRepository = createUserRepository(pool);
 const bookingRepository = createBookingRepository(pool);
 
 // Payments: Razorpay when RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET are
-// set (test keys are enough), otherwise clearly-labelled simulated
+// set (test keys are enough), otherwise the built-in mock gateway
 // payments so the demo works with no payment setup. A half-set
 // config throws here and fails startup loudly (see razorpay.js).
 const razorpayConfig = resolveRazorpayConfig();
@@ -33,7 +33,7 @@ const paymentService = createPaymentService({
 console.log(
   razorpayConfig.configured
     ? 'Payments: Razorpay configured (test/live keys from env)'
-    : 'Payments: simulated (set RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET for Razorpay)'
+    : 'Payments: mock gateway (set RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET for Razorpay)'
 );
 
 const app = createApp({

@@ -6,7 +6,7 @@ import BookingCard from '../components/BookingCard.jsx';
 import { formatCountdown, formatPrice } from '../utils/format.js';
 import {
   buildRazorpayOptions,
-  isSimulatedOrder,
+  isMockOrder,
   loadRazorpayCheckout,
 } from '../utils/payment.js';
 
@@ -18,8 +18,8 @@ import {
 //   signature before confirming. Dismissing/failing leaves the
 //   booking pending and the hold countdown running, so the user
 //   can retry until the hold expires.
-// - No keys configured: provider is 'simulated' and the page says
-//   so clearly; confirming records a simulated payment. This is
+// - No keys configured: provider is 'mock' and Pay routes to the
+//   built-in mock gateway page (test card/UPI outcomes). This is
 //   how the public demo runs today.
 export default function CheckoutPage() {
   const { bookingId } = useParams();
@@ -97,9 +97,8 @@ export default function CheckoutPage() {
       const order = paymentOrder || (await api.createPaymentOrder(booking.id));
       setPaymentOrder(order);
 
-      if (isSimulatedOrder(order)) {
-        setBooking(await api.confirmBooking(booking.id));
-        setNotice('Booking confirmed (simulated payment). See you at the movies!');
+      if (isMockOrder(order)) {
+        navigate(`/checkout/${booking.id}/pay`);
         return;
       }
 
@@ -157,7 +156,7 @@ export default function CheckoutPage() {
     }
   }
 
-  const simulated = isSimulatedOrder(paymentOrder);
+  const mock = isMockOrder(paymentOrder);
 
   return (
     <main className="page page-narrow">
@@ -203,9 +202,7 @@ export default function CheckoutPage() {
                 >
                   {busy
                     ? 'Processing…'
-                    : simulated
-                      ? `Confirm booking — ${formatPrice(booking.totalAmountCents)} (simulated payment)`
-                      : `Pay ${formatPrice(booking.totalAmountCents)}`}
+                    : `Pay ${formatPrice(booking.totalAmountCents)}`}
                 </button>
                 <button
                   type="button"
@@ -228,14 +225,14 @@ export default function CheckoutPage() {
             )}
           </BookingCard>
 
-          {isPending && simulated && (
+          {isPending && mock && (
             <p className="muted">
-              Simulated payment (test demo): no payment keys are
-              configured on the server, so confirming records a
-              simulated payment. No money is charged.
+              Mock payment gateway (demo only): no Razorpay keys are
+              configured, so Pay opens CineBook&apos;s mock gateway
+              with test card/UPI credentials. No real money is charged.
             </p>
           )}
-          {isPending && !simulated && (
+          {isPending && !mock && (
             <p className="muted">
               Secure payment via Razorpay (test mode). Your booking
               confirms only after the server verifies the payment.

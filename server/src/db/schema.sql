@@ -100,18 +100,24 @@ CREATE UNIQUE INDEX IF NOT EXISTS booking_seats_one_active_per_show_seat
 CREATE TABLE IF NOT EXISTS payments (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     booking_id          BIGINT NOT NULL REFERENCES bookings (id) ON DELETE CASCADE,
-    -- 'razorpay' for real (test-mode) payments, 'simulated' when no
-    -- payment keys are configured and confirmation is a demo stub.
+    -- 'razorpay' for real (test-mode) payments, 'mock' for the
+    -- built-in demo gateway when no Razorpay keys are configured
+    -- ('simulated' rows are historical, from before the mock gateway).
     provider            TEXT NOT NULL,
     -- Razorpay order id (order_...) created before checkout opens.
     provider_order_id   TEXT,
     -- Razorpay payment id (pay_...) after a successful checkout, or a
-    -- generated sim_... id for simulated payments.
+    -- generated mock_pay_... id for mock-gateway payments.
     provider_payment_id TEXT UNIQUE,
     amount_cents        INTEGER NOT NULL CHECK (amount_cents >= 0),
     currency            TEXT NOT NULL DEFAULT 'INR',
     status              TEXT NOT NULL DEFAULT 'created'
                         CHECK (status IN ('created', 'paid', 'failed', 'refunded')),
+    -- Mock gateway attempt details. NEVER store a full card number
+    -- or CVV: method + last 4 digits only.
+    method              TEXT CHECK (method IN ('card', 'upi')),
+    card_last4          TEXT,
+    failure_reason      TEXT,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -122,6 +128,9 @@ CREATE TABLE IF NOT EXISTS payments (
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_order_id TEXT;
 ALTER TABLE payments
     ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS method TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS card_last4 TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS failure_reason TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_order_id_unique
     ON payments (provider_order_id)
     WHERE provider_order_id IS NOT NULL;
