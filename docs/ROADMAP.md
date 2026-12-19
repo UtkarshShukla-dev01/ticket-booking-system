@@ -28,10 +28,19 @@
 - [x] Login, checkout (hold countdown) and my-bookings pages
 - [x] Responsive design (dark cinema theme, plain CSS)
 
-## Phase 5 — Payments
-- [ ] Test-mode payment integration
-- [ ] Payment success/failure handling
-- [ ] Booking status updates after payment
+## Phase 5 — Payments ✅ (code complete; test keys not yet configured)
+- [x] Razorpay test-mode integration: server-created orders
+      (amount from booking total), Checkout.js modal, server-side
+      HMAC signature verification, webhook (payment.captured /
+      order.paid / payment.failed) with raw-body verification
+- [x] Simulated provider when no keys are configured (labelled in
+      DB/API/UI) so the live demo works without payment setup;
+      free /confirm is blocked (402) once Razorpay is configured
+- [x] Payment success/failure/dismiss handling (booking stays
+      pending, hold countdown continues, retry allowed)
+- [x] Booking confirmed atomically with payment in one transaction
+- [ ] Enable with real Razorpay test keys + verify a test payment
+      end to end (needs account keys in Render dashboard)
 
 ## Phase 6 — Admin and polish
 - [ ] Admin login and dashboard

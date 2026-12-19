@@ -100,14 +100,31 @@ CREATE UNIQUE INDEX IF NOT EXISTS booking_seats_one_active_per_show_seat
 CREATE TABLE IF NOT EXISTS payments (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     booking_id          BIGINT NOT NULL REFERENCES bookings (id) ON DELETE CASCADE,
+    -- 'razorpay' for real (test-mode) payments, 'simulated' when no
+    -- payment keys are configured and confirmation is a demo stub.
     provider            TEXT NOT NULL,
+    -- Razorpay order id (order_...) created before checkout opens.
+    provider_order_id   TEXT,
+    -- Razorpay payment id (pay_...) after a successful checkout, or a
+    -- generated sim_... id for simulated payments.
     provider_payment_id TEXT UNIQUE,
     amount_cents        INTEGER NOT NULL CHECK (amount_cents >= 0),
+    currency            TEXT NOT NULL DEFAULT 'INR',
     status              TEXT NOT NULL DEFAULT 'created'
                         CHECK (status IN ('created', 'paid', 'failed', 'refunded')),
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Phase 5 columns for databases created before payments existed.
+-- ADD COLUMN IF NOT EXISTS keeps schema.sql safely re-runnable
+-- (it runs on every production startup via RUN_DB_SETUP).
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_order_id TEXT;
+ALTER TABLE payments
+    ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR';
+CREATE UNIQUE INDEX IF NOT EXISTS payments_provider_order_id_unique
+    ON payments (provider_order_id)
+    WHERE provider_order_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS shows_starts_at_idx ON shows (starts_at);
 CREATE INDEX IF NOT EXISTS shows_movie_id_idx ON shows (movie_id);

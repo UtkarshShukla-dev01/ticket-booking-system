@@ -369,4 +369,12 @@ function createBookingRepository(pool) {
   };
 }
 
-module.exports = { createBookingRepository, mapBookingRow };
+// withTransaction/fetchOwnedBooking are exported for the payment
+// repository, which must update payments + bookings atomically and
+// return the same booking detail shape.
+module.exports = {
+  createBookingRepository,
+  mapBookingRow,
+  withTransaction,
+  fetchOwnedBooking,
+};

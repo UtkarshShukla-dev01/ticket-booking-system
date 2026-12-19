@@ -6,6 +6,7 @@ const cors = require('cors');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createAuthRouter } = require('./routes/auth');
 const { createBookingsRouter } = require('./routes/bookings');
+const { createPaymentsWebhookRouter } = require('./routes/payments');
 const { resolveJwtSecret, resolveJwtExpiresIn } = require('./utils/authTokens');
 const { resolveBookingHoldMinutes } = require('./utils/bookingRules');
 const { resolveCorsOrigins } = require('./utils/corsOrigin');
@@ -20,6 +21,7 @@ function createApp({
   repository,
   userRepository,
   bookingRepository,
+  paymentService,
   corsOrigin,
   jwtSecret,
   jwtExpiresIn,
@@ -33,6 +35,12 @@ function createApp({
   const app = express();
 
   app.use(cors({ origin: resolveCorsOrigins(corsOrigin) }));
+
+  // Razorpay webhook first, with raw-body parsing for that route
+  // only: its HMAC signature is computed over the exact bytes sent,
+  // so it must run before express.json() consumes/re-serializes it.
+  app.use('/api/payments', createPaymentsWebhookRouter(paymentService));
+
   app.use(express.json());
 
   // Liveness check: process is up. (Database readiness is exercised
@@ -69,6 +77,7 @@ function createApp({
         createBookingsRouter(bookingRepository, {
           jwtSecret: resolvedJwtSecret,
           holdMinutes: resolveBookingHoldMinutes(bookingHoldMinutes),
+          paymentService,
         })
       );
     }

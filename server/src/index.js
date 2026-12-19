@@ -10,6 +10,9 @@ const { shouldRunDbSetup, runDbSetup } = require('./db/setup');
 const { createCatalogRepository } = require('./repositories/catalogRepository');
 const { createUserRepository } = require('./repositories/userRepository');
 const { createBookingRepository } = require('./repositories/bookingRepository');
+const { createPaymentRepository } = require('./repositories/paymentRepository');
+const { createPaymentService } = require('./services/paymentService');
+const { resolveRazorpayConfig } = require('./payments/razorpay');
 
 const port = Number(process.env.PORT) || 4000;
 
@@ -17,7 +20,28 @@ const pool = createPool();
 const repository = createCatalogRepository(pool);
 const userRepository = createUserRepository(pool);
 const bookingRepository = createBookingRepository(pool);
-const app = createApp({ repository, userRepository, bookingRepository });
+
+// Payments: Razorpay when RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET are
+// set (test keys are enough), otherwise clearly-labelled simulated
+// payments so the demo works with no payment setup. A half-set
+// config throws here and fails startup loudly (see razorpay.js).
+const razorpayConfig = resolveRazorpayConfig();
+const paymentService = createPaymentService({
+  paymentRepository: createPaymentRepository(pool),
+  razorpayConfig,
+});
+console.log(
+  razorpayConfig.configured
+    ? 'Payments: Razorpay configured (test/live keys from env)'
+    : 'Payments: simulated (set RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET for Razorpay)'
+);
+
+const app = createApp({
+  repository,
+  userRepository,
+  bookingRepository,
+  paymentService,
+});
 
 let server;
 

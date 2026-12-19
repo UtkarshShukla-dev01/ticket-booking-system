@@ -4,8 +4,8 @@ Node.js + Express + PostgreSQL backend for the ticket booking system.
 Phase 1 is the read-only catalogue (movies, upcoming shows, seat maps);
 Phase 2 adds authentication (register / login / current user);
 Phase 3 adds the booking core (seat holds with expiry, confirm,
-cancel, booking history). Payments and the frontend come in later
-phases (see [../docs/ROADMAP.md](../docs/ROADMAP.md)).
+cancel, booking history); Phase 5 adds payments (Razorpay test mode
+with a simulated fallback). See [../docs/ROADMAP.md](../docs/ROADMAP.md).
 
 ## Local setup
 
@@ -202,11 +202,50 @@ another screen, `404` unknown show, `409` a selected seat is
 already held or booked (nothing is held in that case — the whole
 request rolls back).
 
+#### `POST /api/bookings/:id/payment/order`
+
+Starts payment for a pending hold. The provider is decided by
+server config:
+
+- **Razorpay configured** (`RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET`
+  set): creates (or reuses) a Razorpay order for the booking total
+  and returns `{ provider: 'razorpay', orderId, amount, currency,
+  keyId, bookingId }`. `keyId` is the public key the browser needs
+  for Checkout.js; the secret never leaves the server.
+- **No keys**: returns `{ provider: 'simulated', amount, currency,
+  bookingId }` — the client then uses `/confirm` below.
+
+Expired hold -> `410`, cancelled/confirmed -> `409`, another
+user's booking -> `404`, Razorpay API failure -> `502` (booking
+stays pending, safe to retry).
+
+#### `POST /api/bookings/:id/payment/verify`
+
+Body: `{ razorpay_order_id, razorpay_payment_id,
+razorpay_signature }` from Razorpay Checkout. The server verifies
+`HMAC-SHA256(order_id + "|" + payment_id, key_secret)` with a
+constant-time compare, checks the order belongs to this booking
+and the amount matches the booking total, then marks the payment
+`paid` and the booking `confirmed` in one transaction.
+Re-verifying with the same payment is idempotent. Bad signature
+or order/amount mismatch -> `400`.
+
+#### `POST /api/payments/webhook`
+
+Razorpay server-to-server callback (no JWT; authenticity is the
+`x-razorpay-signature` HMAC over the raw body, checked against
+`RAZORPAY_WEBHOOK_SECRET`). `payment.captured` / `order.paid`
+settle payment + booking idempotently with `/verify` — this covers
+"paid but closed the tab". `payment.failed` marks the order
+failed. Mounted with raw-body parsing for this route only.
+
 #### `POST /api/bookings/:id/confirm`
 
-Confirms a pending, unexpired hold -> `confirmed`. **This currently
-simulates a successful payment**; Phase 5 will gate confirmation on
-a real (test-mode) payment result. Confirming an already-confirmed
+Simulated-payment confirmation, available **only when no Razorpay
+keys are configured**: records a `provider='simulated'` payment
+and confirms the booking atomically. When Razorpay is configured
+this returns `402 Payment is required` — a booking can then only
+confirm via verified payment. Confirming an already-confirmed
 booking is idempotent (`200`, unchanged). Expired hold -> `410`
 (seats released), cancelled booking -> `409`.
 

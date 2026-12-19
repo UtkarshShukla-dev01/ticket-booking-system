@@ -61,9 +61,12 @@ in `server/.env.example`, so no extra config is needed locally.
 
 Booking flow: pick seats → **Hold seats & continue** creates a
 `pending` booking that holds the seats for ~10 minutes → checkout
-shows a live countdown → **Confirm booking** finalises it.
-Payment is not integrated yet (Phase 5): confirming currently
-simulates a successful payment, and the checkout page says so.
+shows a live countdown → **Pay** finalises it. The server decides
+the payment provider (Phase 5): with Razorpay keys configured,
+Pay opens Razorpay Checkout for a server-created order and the
+server verifies the payment signature; without keys the provider
+is simulated and the checkout page says so clearly. Dismissing or
+failing a payment leaves the hold running so you can retry.
 
 Edge cases handled in the UI:
 

@@ -126,6 +126,49 @@ build time).
    **My Bookings**.
 4. Refresh on `/my-bookings` — the page should reload, not 404.
 
+## 6. Enable Razorpay test-mode payments (optional)
+
+The live demo runs **simulated payments** until Razorpay keys are
+configured — checkout says so, and payment rows are recorded with
+`provider='simulated'`. To switch on Razorpay test mode:
+
+1. Create a [Razorpay](https://razorpay.com) account (test mode
+   needs no KYC/activation).
+2. Razorpay Dashboard → **Settings → API Keys → Generate Test
+   Keys**. You get a Key Id (`rzp_test_...`) and Key Secret.
+3. Render → `ticket-booking-api` → **Environment** → add both
+   (add both before saving; setting only one makes the server
+   refuse to start, on purpose):
+   - `RAZORPAY_KEY_ID` = the test key id
+   - `RAZORPAY_KEY_SECRET` = the test key secret
+   Never paste the secret into chat, Git, or the frontend. No
+   Vercel change is needed — the server returns the public key id
+   with each order.
+4. Webhook (recommended): Razorpay Dashboard → **Settings →
+   Webhooks → Add New Webhook**:
+   - URL: `https://ticket-booking-api-azqz.onrender.com/api/payments/webhook`
+   - Events: `payment.captured`, `order.paid`, `payment.failed`
+   - Copy the webhook secret into Render env
+     `RAZORPAY_WEBHOOK_SECRET`.
+5. Save in Render — the service redeploys. Startup logs should say
+   `Payments: Razorpay configured`.
+6. Test on the live site: book seats → **Pay** → Razorpay test
+   checkout → card `4111 1111 1111 1111`, any future expiry/CVV,
+   or UPI `success@razorpay`. Booking should confirm; the
+   `payments` row shows `provider='razorpay'`, `status='paid'`.
+
+Once Razorpay is configured, the old free confirm path is blocked
+(`402 Payment is required`) — bookings confirm only via a
+signature-verified payment or the webhook. To go back to simulated
+mode, delete both key env vars in Render and redeploy.
+
+Note on `render.yaml`: the three `RAZORPAY_*` vars are declared
+with `sync: false`. Render prompts for those only at initial
+Blueprint creation and ignores them on Blueprint updates, so
+adding them to the file cannot break the existing deployment or
+clear dashboard values — on an existing service you add the values
+manually in the dashboard, as above.
+
 ## Free-tier caveats
 
 - **Render free web service sleeps** after ~15 minutes idle; the

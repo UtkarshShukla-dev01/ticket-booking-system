@@ -32,6 +32,22 @@ services:
       # schema + demo seed itself on startup (see server/src/db/setup.js).
       - key: RUN_DB_SETUP
         value: "true"
+      # Razorpay test-mode payments (Phase 5). sync: false = Render
+      # prompts at Blueprint creation and never stores values here.
+      # Leave them unset/empty for simulated payments (demo mode);
+      # add test keys in the Render dashboard to enable Razorpay.
+      # NOTE: key id + secret must be set together or the server
+      # refuses to start. Existing deployments: Render ignores
+      # sync: false vars when updating an existing Blueprint (no
+      # re-prompt, dashboard values preserved), so adding these
+      # entries cannot break the current deploy — set the values
+      # manually in the dashboard when enabling Razorpay.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
 
 databases:
   - name: ticket-booking-db

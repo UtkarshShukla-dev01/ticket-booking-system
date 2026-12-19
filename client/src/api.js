@@ -97,6 +97,17 @@ export const api = {
   getBooking: (bookingId) => request(`/api/bookings/${bookingId}`),
   confirmBooking: (bookingId) =>
     request(`/api/bookings/${bookingId}/confirm`, { method: 'POST' }),
+
+  // Payments (Phase 5). The server decides the provider: Razorpay
+  // when its keys are configured, otherwise 'simulated'. The
+  // amount always comes from the booking on the server.
+  createPaymentOrder: (bookingId) =>
+    request(`/api/bookings/${bookingId}/payment/order`, { method: 'POST' }),
+  verifyPayment: (bookingId, razorpayResponse) =>
+    request(`/api/bookings/${bookingId}/payment/verify`, {
+      method: 'POST',
+      body: razorpayResponse,
+    }),
   cancelBooking: (bookingId) =>
     request(`/api/bookings/${bookingId}/cancel`, { method: 'POST' }),
 };

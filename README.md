@@ -3,11 +3,13 @@
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
 > Status: work in progress, deployed live. Backend (catalogue, auth,
-> booking core) and the React frontend are done, tested and deployed:
-> frontend on Vercel, backend + database on Render. Confirming a
-> booking currently simulates a successful payment (test-mode
-> payments are next). Features are checked off only as they are
-> implemented and tested.
+> booking core, payments) and the React frontend are done, tested
+> and deployed: frontend on Vercel, backend + database on Render.
+> Razorpay test-mode integration is complete (server-created orders,
+> signature verification, webhook); the live demo runs clearly
+> labelled simulated payments until Razorpay test keys are
+> configured in the Render dashboard (see DEPLOYMENT.md). Features
+> are checked off only as they are implemented and tested.
 >
 > **Live demo:** https://cinebook-eight-iota.vercel.app
 > (demo login `demo@example.com` / `Demo@1234`; free-tier backend
@@ -20,7 +22,8 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] User registration and login (bcrypt-hashed passwords, JWT auth)
 - [x] Interactive seat selection (React seat map UI)
 - [x] Booking flow API with seat holds, expiry and double-booking prevention
-- [ ] Test-mode payment integration
+- [x] Razorpay test-mode payments (orders, signature verification,
+      webhook; simulated provider when no keys configured)
 - [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
 - [x] Responsive UI (dark cinema theme, mobile-first)

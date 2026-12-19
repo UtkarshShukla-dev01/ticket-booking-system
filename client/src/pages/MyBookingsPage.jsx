@@ -20,16 +20,13 @@ export default function MyBookingsPage() {
     loadBookings();
   }, [loadBookings]);
 
-  async function act(booking, action) {
+  async function act(booking) {
     setBusyId(booking.id);
     setError('');
     setNotice('');
     try {
-      if (action === 'confirm') await api.confirmBooking(booking.id);
-      else await api.cancelBooking(booking.id);
-      setNotice(
-        action === 'confirm' ? 'Booking confirmed.' : 'Booking cancelled.'
-      );
+      await api.cancelBooking(booking.id);
+      setNotice('Booking cancelled.');
       await loadBookings();
     } catch (err) {
       setError(err.message);
@@ -70,21 +67,22 @@ export default function MyBookingsPage() {
           return (
             <BookingCard key={booking.id} booking={booking}>
               {holdActive && (
-                <button
-                  type="button"
+                // Payment happens on the checkout page (Razorpay or
+                // simulated, decided by the server) — confirming
+                // directly from here would bypass payment.
+                <Link
                   className="btn btn-primary"
-                  disabled={busyId === booking.id}
-                  onClick={() => act(booking, 'confirm')}
+                  to={`/checkout/${booking.id}`}
                 >
-                  Confirm booking
-                </button>
+                  Pay &amp; confirm
+                </Link>
               )}
               {canCancel && (
                 <button
                   type="button"
                   className="btn btn-ghost"
                   disabled={busyId === booking.id}
-                  onClick={() => act(booking, 'cancel')}
+                  onClick={() => act(booking)}
                 >
                   Cancel booking
                 </button>
