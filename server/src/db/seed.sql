@@ -53,9 +53,18 @@ ON CONFLICT (screen_id, starts_at) DO NOTHING;
 
 -- One demo customer with two confirmed seats (E5, E6) at the earliest
 -- upcoming show, so the seat-map endpoint shows booked seats too.
+-- Demo login: demo@example.com / Demo@1234
+-- The stored value is a bcrypt hash (cost 12) of that password —
+-- the same format the register endpoint produces. Re-running the
+-- seed resets the demo account to this documented password.
 INSERT INTO users (name, email, password_hash, role)
-VALUES ('Demo User', 'demo@example.com', 'demo-only-not-a-real-password-hash', 'customer')
-ON CONFLICT (email) DO NOTHING;
+VALUES ('Demo User', 'demo@example.com',
+        '$2b$12$xkkAltqMT2wMh3vLBdfZxuskW9h9TqLMIe9CqIgqgyK1bQpb2naCW',
+        'customer')
+ON CONFLICT (email) DO UPDATE
+    SET name = EXCLUDED.name,
+        password_hash = EXCLUDED.password_hash,
+        role = EXCLUDED.role;
 
 WITH demo_user AS (
     SELECT id FROM users WHERE email = 'demo@example.com'

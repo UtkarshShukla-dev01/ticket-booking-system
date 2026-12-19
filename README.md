@@ -2,16 +2,16 @@
 
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
-> Status: work in progress. Phase 1 (backend foundation) is done and
-> tested; frontend, authentication, booking creation and payments are
-> still to come. Features are checked off only as they are implemented
-> and tested.
+> Status: work in progress. Phase 1 (backend foundation) and Phase 2
+> (authentication) are done and tested; frontend, booking creation and
+> payments are still to come. Features are checked off only as they
+> are implemented and tested.
 
 ## Features
 
 - [x] Browse movies and upcoming showtimes (API)
 - [x] Seat map API with available/booked status per show
-- [ ] User registration and login
+- [x] User registration and login (bcrypt-hashed passwords, JWT auth)
 - [ ] Interactive seat selection (frontend)
 - [ ] Booking flow with seat locking to prevent double-booking
 - [ ] Test-mode payment integration
@@ -55,7 +55,15 @@ curl http://localhost:4000/health
 curl http://localhost:4000/api/movies
 curl http://localhost:4000/api/shows
 curl http://localhost:4000/api/shows/1/seats
+
+# Register, then use the returned token:
+curl -X POST http://localhost:4000/api/auth/register \
+  -H 'content-type: application/json' \
+  -d '{"name":"Your Name","email":"you@example.com","password":"secret-password"}'
+curl http://localhost:4000/api/auth/me -H 'authorization: Bearer <token>'
 ```
+
+Demo account from the seed data: `demo@example.com` / `Demo@1234`.
 
 Full endpoint docs and design notes: [server/README.md](server/README.md).
 

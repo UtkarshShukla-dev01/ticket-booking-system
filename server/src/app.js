@@ -4,6 +4,8 @@ const express = require('express');
 const cors = require('cors');
 
 const { createCatalogRouter } = require('./routes/catalog');
+const { createAuthRouter } = require('./routes/auth');
+const { resolveJwtSecret, resolveJwtExpiresIn } = require('./utils/authTokens');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 /**
@@ -11,7 +13,14 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
  * Keeping app creation separate from listen() is what lets tests
  * import the app and run it on an ephemeral port.
  */
-function createApp({ repository, corsOrigin } = {}) {
+function createApp({
+  repository,
+  userRepository,
+  corsOrigin,
+  jwtSecret,
+  jwtExpiresIn,
+  bcryptRounds,
+} = {}) {
   if (!repository) {
     throw new Error('createApp requires a repository');
   }
@@ -28,6 +37,21 @@ function createApp({ repository, corsOrigin } = {}) {
   });
 
   app.use('/api', createCatalogRouter(repository));
+
+  // Auth routes are mounted when a user repository is provided
+  // (always in index.js; tests inject a stub). Resolving the secret
+  // here means a weak/missing JWT_SECRET fails fast at startup in
+  // production instead of on the first login attempt.
+  if (userRepository) {
+    app.use(
+      '/api/auth',
+      createAuthRouter(userRepository, {
+        jwtSecret: resolveJwtSecret(jwtSecret),
+        jwtExpiresIn: resolveJwtExpiresIn(jwtExpiresIn),
+        bcryptRounds,
+      })
+    );
+  }
 
   app.use(notFound);
   app.use(errorHandler);

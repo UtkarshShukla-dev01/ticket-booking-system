@@ -1,8 +1,9 @@
 # Ticket Booking API (server)
 
 Node.js + Express + PostgreSQL backend for the ticket booking system.
-Phase 1 is the read-only catalogue: movies, upcoming shows, and seat maps.
-Authentication, booking creation and payments come in later phases
+Phase 1 is the read-only catalogue (movies, upcoming shows, seat maps);
+Phase 2 adds authentication (register / login / current user).
+Booking creation and payments come in later phases
 (see [../docs/ROADMAP.md](../docs/ROADMAP.md)).
 
 ## Local setup
@@ -28,6 +29,11 @@ npm run dev
 ```
 
 The API listens on `http://localhost:4000` by default (`PORT` in `.env`).
+
+Environment variables (see `.env.example`): `PORT`, `DATABASE_URL`,
+`CORS_ORIGIN`, `JWT_SECRET` (long random value used to sign login
+tokens — required in production; local dev falls back to an insecure
+default if unset), and `JWT_EXPIRES_IN` (token lifetime, default `7d`).
 
 No Docker? Point `DATABASE_URL` in `.env` at any PostgreSQL database
 you control, then run the same `db:init` / `db:seed` / `dev` steps.
@@ -119,6 +125,52 @@ The seed data books seats E5 and E6 at the earliest show.
 }
 ```
 
+### `POST /api/auth/register`
+
+Body: `{ "name": "...", "email": "...", "password": "..." }`
+(password at least 8 characters; email is trimmed and lowercased).
+Returns `201` with the user and a JWT. Duplicate email returns `409`.
+
+```json
+{
+  "data": {
+    "user": { "id": 1, "name": "Your Name", "email": "you@example.com", "role": "customer" },
+    "token": "eyJhbGciOi..."
+  }
+}
+```
+
+### `POST /api/auth/login`
+
+Body: `{ "email": "...", "password": "..." }`. Returns `200` with the
+same `{ user, token }` shape. Wrong password and unknown email both
+return the same generic `401` ("Invalid email or password") so the
+API never reveals whether an account exists.
+
+Demo account from the seed data: `demo@example.com` / `Demo@1234`.
+
+### `GET /api/auth/me` (protected)
+
+Send the token as `Authorization: Bearer <token>`. Returns the
+current user, or `401` if the token is missing, invalid, or expired.
+
+## How authentication works
+
+- **Passwords are never stored.** Registration hashes the password
+  with bcrypt (cost 12) and stores only the hash. bcrypt is salted
+  and deliberately slow, which makes brute-forcing a leaked database
+  expensive. We use `bcryptjs`, the pure-JavaScript implementation,
+  so there is no native build step to break installs/deploys.
+- **Login returns a JWT**: a token signed with `JWT_SECRET` carrying
+  only the user id (`sub`) and role, expiring after `JWT_EXPIRES_IN`
+  (default 7 days). The client sends it as a Bearer token; the
+  `requireAuth` middleware verifies the signature and expiry and
+  attaches `req.user`. A `requireRole('admin')` guard is ready for
+  future admin routes.
+- **Duplicate emails are rejected by the database** (`UNIQUE` on
+  `users.email`), so two simultaneous registrations cannot both
+  succeed; the API maps that to `409`.
+
 ## How double-booking is prevented
 
 The guarantee lives in PostgreSQL, not just in app code:
@@ -144,9 +196,10 @@ server/
 │   ├── index.js                  # entry point: env, pool, listen
 │   ├── app.js                    # Express app factory (testable)
 │   ├── routes/catalog.js         # /api/movies, /api/shows, seat map
-│   ├── repositories/             # all SQL lives here
-│   ├── middleware/errorHandler.js
-│   ├── utils/                    # validation, seat summary, HttpError
+│   ├── routes/auth.js            # /api/auth/register, /login, /me
+│   ├── repositories/             # all SQL lives here (catalog + users)
+│   ├── middleware/               # error handler, requireAuth/requireRole
+│   ├── utils/                    # validation, JWT helpers, HttpError
 │   └── db/
 │       ├── pool.js               # pg Pool from DATABASE_URL
 │       ├── schema.sql            # tables, constraints, triggers

@@ -7,12 +7,14 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { createApp } = require('./app');
 const { createPool } = require('./db/pool');
 const { createCatalogRepository } = require('./repositories/catalogRepository');
+const { createUserRepository } = require('./repositories/userRepository');
 
 const port = Number(process.env.PORT) || 4000;
 
 const pool = createPool();
 const repository = createCatalogRepository(pool);
-const app = createApp({ repository });
+const userRepository = createUserRepository(pool);
+const app = createApp({ repository, userRepository });
 
 const server = app.listen(port, () => {
   console.log(`Ticket booking API listening on http://localhost:${port}`);

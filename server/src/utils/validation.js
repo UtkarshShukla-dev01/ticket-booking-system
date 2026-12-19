@@ -24,4 +24,61 @@ function parseLimit(value) {
   return Math.min(limit, 100);
 }
 
-module.exports = { parsePositiveInteger, parseLimit };
+/** Trim + lowercase so " User@Example.com " and "user@example.com" match. */
+function normalizeEmail(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Validate a register request body. Returns cleaned
+ * { name, email, password } or throws a 400 HttpError.
+ */
+function parseRegisterInput(body) {
+  const { name, email, password } = body || {};
+
+  if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) {
+    throw new HttpError(400, 'Name must be between 2 and 80 characters');
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  if (!EMAIL_PATTERN.test(normalizedEmail) || normalizedEmail.length > 254) {
+    throw new HttpError(400, 'A valid email is required');
+  }
+
+  // bcrypt only uses the first 72 bytes of a password, so reject
+  // longer ones instead of silently ignoring the extra characters.
+  if (
+    typeof password !== 'string' ||
+    password.length < 8 ||
+    Buffer.byteLength(password, 'utf8') > 72
+  ) {
+    throw new HttpError(400, 'Password must be at least 8 characters');
+  }
+
+  return { name: name.trim(), email: normalizedEmail, password };
+}
+
+/**
+ * Validate a login request body. Deliberately loose about the
+ * password (no length rule): a wrong password should get the same
+ * generic 401 as an unknown email, not a validation hint.
+ */
+function parseLoginInput(body) {
+  const { email, password } = body || {};
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!EMAIL_PATTERN.test(normalizedEmail) || typeof password !== 'string' || !password) {
+    throw new HttpError(400, 'Email and password are required');
+  }
+  return { email: normalizedEmail, password };
+}
+
+module.exports = {
+  parsePositiveInteger,
+  parseLimit,
+  normalizeEmail,
+  parseRegisterInput,
+  parseLoginInput,
+};

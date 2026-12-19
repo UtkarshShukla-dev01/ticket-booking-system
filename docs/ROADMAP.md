@@ -8,10 +8,11 @@
 - [x] API + unit tests (stubbed repository, no live DB needed)
 - [x] Docker Compose for local Postgres
 
-## Phase 2 — Authentication
-- [ ] Register / login with hashed passwords
-- [ ] JWT-based auth middleware
-- [ ] Protected booking routes
+## Phase 2 — Authentication ✅
+- [x] Register / login with bcrypt-hashed passwords
+- [x] JWT-based auth middleware (+ role guard for future admin routes)
+- [x] Protected route example: `GET /api/auth/me`
+- [ ] Protected booking routes (arrive with Phase 3 booking creation)
 
 ## Phase 3 — Booking core
 - [ ] Seat selection API
