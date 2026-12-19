@@ -21,12 +21,12 @@
 - [x] Booking confirmation and history (confirm simulates payment until Phase 5)
 - [x] Cancellation flow
 
-## Phase 4 — Frontend
-- [ ] React app setup and routing
-- [ ] Home / show listing page
-- [ ] Seat map UI
-- [ ] Login, checkout and my-bookings pages
-- [ ] Responsive design
+## Phase 4 — Frontend ✅
+- [x] React app setup and routing (Vite + React Router)
+- [x] Home / show listing page
+- [x] Seat map UI (selection, legend, live total preview)
+- [x] Login, checkout (hold countdown) and my-bookings pages
+- [x] Responsive design (dark cinema theme, plain CSS)
 
 ## Phase 5 — Payments
 - [ ] Test-mode payment integration

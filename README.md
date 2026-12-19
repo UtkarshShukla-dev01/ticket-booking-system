@@ -13,17 +13,17 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] Browse movies and upcoming showtimes (API)
 - [x] Seat map API with available/booked status per show
 - [x] User registration and login (bcrypt-hashed passwords, JWT auth)
-- [ ] Interactive seat selection (frontend)
+- [x] Interactive seat selection (React seat map UI)
 - [x] Booking flow API with seat holds, expiry and double-booking prevention
 - [ ] Test-mode payment integration
-- [x] Booking history and cancellation (API)
+- [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
-- [ ] Responsive UI
+- [x] Responsive UI (dark cinema theme, mobile-first)
 - [ ] Deployed frontend and backend
 
 ## Tech stack
 
-- **Frontend:** React, JavaScript, HTML, CSS (planned)
+- **Frontend:** React, React Router, Vite, JavaScript, plain CSS
 - **Backend:** Node.js, Express, REST APIs
 - **Database:** PostgreSQL
 - **Tools:** Git, GitHub, Docker Compose for local Postgres
@@ -32,22 +32,32 @@ A full-stack ticket booking application being built with React, Node.js, Express
 
 ```text
 ticket-booking-system/
-├── client/   # React frontend (to be added)
+├── client/   # React frontend (CineBook) — see client/README.md
 ├── server/   # Node.js + Express API — see server/README.md
 └── docs/     # Roadmap and design notes
 ```
 
-## Run the backend locally
+## Run it locally (full stack)
 
 ```bash
 docker compose up -d     # Postgres on localhost:5432
+
+# Terminal 1 — API
 cd server
 npm install
 cp .env.example .env
 npm run db:init          # create tables
 npm run db:seed          # demo movies, screen, seats, shows
 npm run dev              # API on http://localhost:4000
+
+# Terminal 2 — frontend
+cd client
+npm install
+npm run dev              # app on http://localhost:5173
 ```
+
+Open http://localhost:5173 and log in with the demo account below,
+or sign up. Frontend details: [client/README.md](client/README.md).
 
 Try it:
 

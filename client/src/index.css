@@ -1,0 +1,455 @@
+/* CineBook — plain CSS, dark cinema theme, mobile-first.
+   No framework: layout uses flex/grid and CSS variables only. */
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1e2a;
+  --surface-2: #232839;
+  --text: #f2f3f7;
+  --muted: #a7adc0;
+  --accent: #e63946;
+  --accent-hover: #f04d5a;
+  --gold: #f4b942;
+  --green: #2fbf71;
+  --border: #2e3448;
+  --radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--gold);
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Header ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: auto;
+}
+
+.nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.nav a.active,
+.nav a:hover {
+  color: var(--text);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-name {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Layout ---------- */
+.page {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2.5rem;
+  flex: 1;
+}
+
+.page-narrow {
+  max-width: 560px;
+}
+
+.hero h1 {
+  font-size: 2rem;
+  margin-bottom: 0.25rem;
+}
+
+.footer {
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- Buttons & alerts ---------- */
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn-large {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.seat:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  margin: 1rem 0;
+}
+
+.alert-error {
+  background: rgba(230, 57, 70, 0.15);
+  border: 1px solid var(--accent);
+}
+
+.alert-notice {
+  background: rgba(47, 191, 113, 0.12);
+  border: 1px solid var(--green);
+}
+
+/* ---------- Movies & shows ---------- */
+.movie-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 640px) {
+  .movie-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+.movie-card,
+.show-card,
+.booking-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.movie-poster {
+  height: 120px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, #3a1c5c, var(--accent));
+  margin-bottom: 0.75rem;
+}
+
+.movie-card h2 {
+  margin: 0.25rem 0;
+  font-size: 1.2rem;
+}
+
+.movie-meta {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.movie-desc {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.show-list,
+.booking-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.show-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.show-time {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* ---------- Seat map ---------- */
+.seat-map {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 0.5rem;
+  overflow-x: auto;
+}
+
+.screen {
+  max-width: 420px;
+  margin: 0 auto 1.5rem;
+  padding: 0.4rem;
+  text-align: center;
+  letter-spacing: 0.4em;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 4px solid var(--gold);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+.seat-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  min-width: 340px;
+}
+
+.row-label {
+  width: 1.2rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.seat {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px 6px 2px 2px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.seat:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+.seat-premium {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.seat-selected {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  font-weight: 700;
+}
+
+.seat-booked {
+  background: #10131c;
+  color: #4a5064;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: inline-block;
+  cursor: default;
+}
+
+.selection-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.selection-bar p {
+  margin: 0.15rem 0;
+}
+
+/* ---------- Forms ---------- */
+.form {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.form input {
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.demo-box {
+  background: var(--surface);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.demo-box code {
+  color: var(--gold);
+}
+
+/* ---------- Bookings & checkout ---------- */
+.booking-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.booking-card h3 {
+  margin: 0;
+}
+
+.booking-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.badge-confirmed {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.badge-pending {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.badge-cancelled,
+.badge-expired {
+  color: var(--accent-hover);
+  border-color: var(--accent);
+}
+
+.hold-timer {
+  font-size: 1.05rem;
+  background: rgba(244, 185, 66, 0.12);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
