@@ -2,12 +2,16 @@
 
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
-> Status: work in progress. Backend (catalogue, auth, booking core)
-> and the React frontend are done and tested. The backend + database
-> are deployed on Render; the frontend deploy is still pending, and
-> confirming a booking currently simulates a successful payment
-> (test-mode payments are next). Features are checked off only as
-> they are implemented and tested.
+> Status: work in progress, deployed live. Backend (catalogue, auth,
+> booking core) and the React frontend are done, tested and deployed:
+> frontend on Vercel, backend + database on Render. Confirming a
+> booking currently simulates a successful payment (test-mode
+> payments are next). Features are checked off only as they are
+> implemented and tested.
+>
+> **Live demo:** https://cinebook-eight-iota.vercel.app
+> (demo login `demo@example.com` / `Demo@1234`; free-tier backend
+> may take ~30–60s to wake on first load)
 
 ## Features
 
@@ -20,7 +24,7 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
 - [x] Responsive UI (dark cinema theme, mobile-first)
-- [x] Backend + database deployed on Render (frontend deploy pending — see DEPLOYMENT.md)
+- [x] Deployed live: frontend on Vercel, backend + database on Render (see DEPLOYMENT.md)
 
 ## Tech stack
 
@@ -89,11 +93,13 @@ Full endpoint docs and design notes: [server/README.md](server/README.md).
 
 ## Deployment
 
-Backend + PostgreSQL are live on Render:
-https://ticket-booking-api-azqz.onrender.com/health
-(free tier sleeps when idle; first request may take ~30–60s).
+- **Frontend (Vercel):** https://cinebook-eight-iota.vercel.app
+- **Backend + PostgreSQL (Render):**
+  https://ticket-booking-api-azqz.onrender.com/health
+  (free tier sleeps when idle; first request may take ~30–60s)
+
 The server applies the idempotent schema + demo seed on startup
-(`RUN_DB_SETUP=true`). Frontend deploy to Vercel is still pending.
+(`RUN_DB_SETUP=true`), so demo shows stay in the future.
 Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Roadmap

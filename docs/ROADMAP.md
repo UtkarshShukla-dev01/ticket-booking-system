@@ -41,6 +41,6 @@
 
 ## Phase 7 — Deployment
 - [x] Deployment config + CI (render.yaml, client/vercel.json, GitHub Actions, DEPLOYMENT.md)
-- [ ] Deploy frontend
+- [x] Deploy frontend (Vercel: https://cinebook-eight-iota.vercel.app)
 - [x] Deploy backend and database (Render: https://ticket-booking-api-azqz.onrender.com)
-- [ ] Add live demo link and screenshots to README
+- [x] Add live demo link to README (screenshots still to add)

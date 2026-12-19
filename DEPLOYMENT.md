@@ -7,9 +7,11 @@ Planned hosting (both free tier):
 
 Config in this repo: `render.yaml` (Render Blueprint),
 `client/vercel.json` (SPA rewrites), `.github/workflows/ci.yml` (CI).
-Status: backend + database are deployed on Render
-(https://ticket-booking-api-azqz.onrender.com); frontend deploy is
-still pending. Backend first, because the frontend needs its URL.
+Status: deployed live — frontend on Vercel
+(https://cinebook-eight-iota.vercel.app), backend + database on
+Render (https://ticket-booking-api-azqz.onrender.com). The steps
+below document how it was set up; backend first, because the
+frontend needs its URL.
 
 ## 1. Backend + database on Render
 
@@ -94,9 +96,10 @@ password.
    `/my-bookings` work on refresh.
 4. Add environment variable:
    - `VITE_API_BASE_URL` = your Render API URL, e.g.
-     `https://ticket-booking-api.onrender.com` (no trailing slash)
-5. Deploy. Note the production URL, e.g.
-   `https://ticket-booking-system.vercel.app`.
+     `https://ticket-booking-api-azqz.onrender.com`
+     (the client strips any trailing slash, so either form works)
+5. Deploy. Note the production URL — ours is
+   `https://cinebook-eight-iota.vercel.app`.
 
 ## 4. Connect the two (CORS)
 

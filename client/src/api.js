@@ -6,7 +6,23 @@
 // readable message + HTTP status so pages can react (e.g. 409 seat
 // taken, 410 hold expired, 401 login required).
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+// Normalize the configured API base URL so a trailing slash in
+// VITE_API_BASE_URL (easy to add when copying from a dashboard) does
+// not produce double-slash paths like "//api/movies", which the API
+// rejects as an unknown route.
+export function normalizeBaseUrl(value) {
+  const trimmed = (value || '').trim();
+  return (trimmed || 'http://localhost:4000').replace(/\/+$/, '');
+}
+
+// Join base + path with exactly one slash, whatever either side has.
+export function buildApiUrl(baseUrl, path) {
+  const base = normalizeBaseUrl(baseUrl);
+  const suffix = `/${String(path || '').replace(/^\/+/, '')}`;
+  return `${base}${suffix}`;
+}
+
+const BASE_URL = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 export const TOKEN_KEY = 'cinebook_token';
 export const USER_KEY = 'cinebook_user';
@@ -28,7 +44,7 @@ async function request(path, { method = 'GET', body } = {}) {
 
   let response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(buildApiUrl(BASE_URL, path), {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
