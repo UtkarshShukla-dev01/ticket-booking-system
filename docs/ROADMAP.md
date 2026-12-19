@@ -1,10 +1,12 @@
 # Build Roadmap
 
-## Phase 1 — Backend foundation
-- [ ] Express server setup with environment config
-- [ ] PostgreSQL schema: users, movies/events, screens, seats, shows, bookings, payments
-- [ ] Seed data for demo shows and seats
-- [ ] REST APIs for shows and seat availability
+## Phase 1 — Backend foundation ✅
+- [x] Express server setup with environment config
+- [x] PostgreSQL schema: users, movies, screens, seats, shows, bookings, booking_seats, payments
+- [x] Seed data for demo movies, screen, seats and shows
+- [x] REST APIs for movies, upcoming shows and seat availability
+- [x] API + unit tests (stubbed repository, no live DB needed)
+- [x] Docker Compose for local Postgres
 
 ## Phase 2 — Authentication
 - [ ] Register / login with hashed passwords
