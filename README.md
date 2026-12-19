@@ -90,7 +90,7 @@ Full endpoint docs and design notes: [server/README.md](server/README.md).
 ## Deployment
 
 Deployment config is ready (Render Blueprint for API + PostgreSQL,
-Vercel for the frontend, GitHub Actions CI) but the live demo is not
+Vercel for the frontend, GitHub Actions CI prepared) but the live demo is not
 up yet. Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Roadmap

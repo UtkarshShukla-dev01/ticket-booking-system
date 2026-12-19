@@ -129,6 +129,11 @@ build time).
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and on
-pull requests: server tests, client tests and client production
-build (Node 20). No secrets required.
+The CI workflow (`.github/workflows/ci.yml`) runs on every push to
+`main` and on pull requests: server tests, client tests and client
+production build (Node 20). No secrets required. Note: the file was
+prepared locally but the GitHub integration used to push this repo
+does not have workflow-file permission, so if it is missing from the
+repo, add it once via GitHub → Actions → "set up a workflow
+yourself" (paste the file contents) or grant the integration
+workflows permission and push again.
