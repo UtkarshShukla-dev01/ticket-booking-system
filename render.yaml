@@ -28,6 +28,10 @@ services:
       # and does not store the value in this file.
       - key: CLIENT_ORIGIN
         sync: false
+      # Free tier has no shell, so the server applies the idempotent
+      # schema + demo seed itself on startup (see server/src/db/setup.js).
+      - key: RUN_DB_SETUP
+        value: "true"
 
 databases:
   - name: ticket-booking-db

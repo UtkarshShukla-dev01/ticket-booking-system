@@ -16,6 +16,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
 const { createPool } = require('./pool');
+const { runDbSetup } = require('./setup');
 
 const FILES = {
   schema: 'schema.sql',
@@ -37,10 +38,14 @@ async function main() {
 
   const pool = createPool();
   try {
-    for (const fileName of fileNames) {
-      const sql = fs.readFileSync(path.join(__dirname, fileName), 'utf8');
-      await pool.query(sql);
-      console.log(`Applied ${fileName} successfully.`);
+    if (which === 'setup') {
+      await runDbSetup(pool);
+    } else {
+      for (const fileName of fileNames) {
+        const sql = fs.readFileSync(path.join(__dirname, fileName), 'utf8');
+        await pool.query(sql);
+        console.log(`Applied ${fileName} successfully.`);
+      }
     }
   } finally {
     await pool.end();

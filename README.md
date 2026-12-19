@@ -3,11 +3,11 @@
 A full-stack ticket booking application being built with React, Node.js, Express and PostgreSQL.
 
 > Status: work in progress. Backend (catalogue, auth, booking core)
-> and the React frontend are done and tested; deployment config and
-> CI are ready but the app is not deployed yet, and confirming a
-> booking currently simulates a successful payment (test-mode
-> payments are next). Features are checked off only as they are
-> implemented and tested.
+> and the React frontend are done and tested. The backend + database
+> are deployed on Render; the frontend deploy is still pending, and
+> confirming a booking currently simulates a successful payment
+> (test-mode payments are next). Features are checked off only as
+> they are implemented and tested.
 
 ## Features
 
@@ -20,7 +20,7 @@ A full-stack ticket booking application being built with React, Node.js, Express
 - [x] Booking history and cancellation (API + UI)
 - [ ] Admin panel for shows, screens and pricing
 - [x] Responsive UI (dark cinema theme, mobile-first)
-- [ ] Deployed frontend and backend (config ready — see DEPLOYMENT.md)
+- [x] Backend + database deployed on Render (frontend deploy pending — see DEPLOYMENT.md)
 
 ## Tech stack
 
@@ -89,9 +89,12 @@ Full endpoint docs and design notes: [server/README.md](server/README.md).
 
 ## Deployment
 
-Deployment config is ready (Render Blueprint for API + PostgreSQL,
-Vercel for the frontend, GitHub Actions CI prepared) but the live demo is not
-up yet. Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
+Backend + PostgreSQL are live on Render:
+https://ticket-booking-api-azqz.onrender.com/health
+(free tier sleeps when idle; first request may take ~30–60s).
+The server applies the idempotent schema + demo seed on startup
+(`RUN_DB_SETUP=true`). Frontend deploy to Vercel is still pending.
+Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Roadmap
 

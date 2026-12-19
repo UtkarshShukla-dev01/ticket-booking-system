@@ -1,6 +1,7 @@
 -- Ticket Booking System — demo seed data (Phase 1)
 --
--- Safe to re-run on the same day: movies, screen and seats use
+-- Safe to re-run any time (the production server does so on every
+-- start when RUN_DB_SETUP=true): movies, screen and seats use
 -- ON CONFLICT DO NOTHING, and shows are created for fixed times
 -- tomorrow relative to the run date, so re-running does not duplicate
 -- them. Running it again on a later day adds that day's upcoming shows,
@@ -87,6 +88,16 @@ new_booking AS (
                   AND b.show_id = ns.id
                   AND b.status = 'confirmed'
            )
+       -- Skip if a real user already holds E5/E6 for this show, so
+       -- re-seeding on restart can never fail or steal their seats.
+       AND NOT EXISTS (
+               SELECT 1 FROM booking_seats bs
+                 JOIN seats st ON st.id = bs.seat_id
+                WHERE bs.show_id = ns.id
+                  AND bs.is_active
+                  AND st.row_label = 'E'
+                  AND st.seat_number IN (5, 6)
+           )
     RETURNING id, show_id
 ),
 target_booking AS (
@@ -106,4 +117,11 @@ SELECT tb.id, tb.show_id, st.id, ns.base_price_cents
     ON st.screen_id = ns.screen_id
    AND st.row_label = 'E'
    AND st.seat_number IN (5, 6)
+   AND NOT EXISTS (
+           SELECT 1 FROM booking_seats taken
+            WHERE taken.show_id = tb.show_id
+              AND taken.seat_id = st.id
+              AND taken.is_active
+              AND taken.booking_id <> tb.id
+       )
 ON CONFLICT (booking_id, seat_id) DO NOTHING;
