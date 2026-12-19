@@ -42,5 +42,5 @@
 ## Phase 7 — Deployment
 - [x] Deployment config + CI (render.yaml, client/vercel.json, GitHub Actions, DEPLOYMENT.md)
 - [ ] Deploy frontend
-- [ ] Deploy backend and database
+- [x] Deploy backend and database (Render: https://ticket-booking-api-azqz.onrender.com)
 - [ ] Add live demo link and screenshots to README
